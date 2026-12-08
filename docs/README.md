@@ -38,7 +38,7 @@ docs/
 
 ## Research & Exploration (`docs/research/`)
 
-- **[`music-app-research.md`](file:///C:/teja/coding/free-music/docs/research/music-app-research.md)**: Original live verification and API benchmarking performed on 2026-09-04, documenting:
+- **[`music-app-research.md`](research/music-app-research.md)**: Original live verification and API benchmarking performed on 2026-09-04, documenting:
   - JioSaavn unofficial API endpoints and live streaming behaviors.
   - 320 kbps AAC stream quality validation and zero-ad raw CDN routing.
   - Client-side language filtering invariants.
@@ -56,10 +56,10 @@ Every major feature begins with an exhaustive design specification document outl
 4. **Verification Protocol**: Automated unit test cases, visual checks, and edge case coverage.
 
 ### Key Specifications:
-- **[`2026-09-27-visualizer-radio-lyrics.md`](file:///C:/teja/coding/free-music/docs/superpowers/specs/2026-09-27-visualizer-radio-lyrics.md)**: Real-time 64-band Web Audio Analyser visualizer, one-click continuous song radio, and interactive lyrics sync offset toolbar.
-- **[`2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md`](file:///C:/teja/coding/free-music/docs/superpowers/specs/2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md)**: Zero-gap continuous queue prefetching, IndexedDB audio blob storage, and recent search history.
-- **[`2026-09-21-pwa-full-offline-design.md`](file:///C:/teja/coding/free-music/docs/superpowers/specs/2026-09-21-pwa-full-offline-design.md)**: Service worker configuration, Workbox range requests for audio scrubbing, and offline fallback shell.
-- **[`2026-09-21-search-filters-design.md`](file:///C:/teja/coding/free-music/docs/superpowers/specs/2026-09-21-search-filters-design.md)**: Typo tolerance, phonetic normalizer, multi-stage fallback, and category filtering (Songs, Albums, Artists, Playlists).
+- **[`2026-09-27-visualizer-radio-lyrics.md`](superpowers/specs/2026-09-27-visualizer-radio-lyrics.md)**: Real-time 64-band Web Audio Analyser visualizer, one-click continuous song radio, and interactive lyrics sync offset toolbar.
+- **[`2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md`](superpowers/specs/2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md)**: Zero-gap continuous queue prefetching, IndexedDB audio blob storage, and recent search history.
+- **[`2026-09-21-pwa-full-offline-design.md`](superpowers/specs/2026-09-21-pwa-full-offline-design.md)**: Service worker configuration, Workbox range requests for audio scrubbing, and offline fallback shell.
+- **[`2026-09-21-search-filters-design.md`](superpowers/specs/2026-09-21-search-filters-design.md)**: Typo tolerance, phonetic normalizer, multi-stage fallback, and category filtering (Songs, Albums, Artists, Playlists).
 
 ---
 
@@ -75,10 +75,9 @@ Implementation plans break down specifications into granular, testable tasks fol
 
 ## Related Global Documentation
 
-- **[`features.md`](file:///C:/teja/coding/free-music/features.md)**: Comprehensive user-facing catalog of all features in the app.
-- **[`ARCHITECTURE.md`](file:///C:/teja/coding/free-music/ARCHITECTURE.md)**: Monorepo architecture, Web Audio graph, PWA caching strategies, and Zustand state flow.
+- **[`features.md`](features/features.md)**: Comprehensive user-facing catalog of all features in the app.
+- **[`ARCHITECTURE.md`](architecture/architecture.md)**: Monorepo architecture, Web Audio graph, PWA caching strategies, and Zustand state flow.
 - **[`CLAUDE.md`](../CLAUDE.md)**: Single source of truth for every AI assistant: commands, layout, architectural invariants, conventions and the verification checklist.
 - **[`AGENTS.md`](../AGENTS.md)**: Domain notes (search vs. discovery, autoplay, lyrics, offline); points to `CLAUDE.md` for the rules.
 - **[`GEMINI.md`](../GEMINI.md)**: Short pointer for Gemini / Antigravity agents.
-- **[`CLAUDE.md`](file:///C:/teja/coding/free-music/CLAUDE.md)**: Guidelines for Anthropic Claude Code assistants.
-- **[`CONTRIBUTING.md`](file:///C:/teja/coding/free-music/CONTRIBUTING.md)**: Code contribution standards and pull request workflows.
+- **[`CONTRIBUTING.md`](../CONTRIBUTING.md)**: Code contribution standards and pull request workflows.
