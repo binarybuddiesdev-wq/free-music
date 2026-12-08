@@ -144,7 +144,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
       <div style={{ marginTop: 10 }}>
         <div
           style={{
-            fontSize: 14,
+            fontSize: '0.875rem',
             fontWeight: 600,
             color: 'var(--text-primary)',
             whiteSpace: 'nowrap',
@@ -156,7 +156,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
         </div>
         <div
           style={{
-            fontSize: 12,
+            fontSize: '0.75rem',
             color: 'var(--text-secondary)',
             whiteSpace: 'nowrap',
             overflow: 'hidden',

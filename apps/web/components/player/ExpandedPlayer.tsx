@@ -8,6 +8,7 @@ import { useQueueStore } from '@/stores/queue.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { formatDuration, onEnterSpace, sizedImage } from '@/lib/utils'
 import { LyricsPanel } from '@/components/player/LyricsPanel'
+import { VideoPlayer } from '@/components/player/VideoPlayer'
 import { VisualizerCanvas } from '@/components/player/VisualizerCanvas'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { showToast } from '@/components/ui/Toast'
@@ -128,7 +129,7 @@ export function ExpandedPlayer() {
                 padding: '5px 16px',
                 borderRadius: 16,
                 border: 0,
-                fontSize: 12,
+                fontSize: '0.75rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 background: mode === 'audio' ? 'var(--media-chip-active-bg)' : 'transparent',
@@ -145,7 +146,7 @@ export function ExpandedPlayer() {
                 padding: '5px 16px',
                 borderRadius: 16,
                 border: 0,
-                fontSize: 12,
+                fontSize: '0.75rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 background: mode === 'video' ? 'var(--media-chip-active-bg)' : 'transparent',
@@ -174,12 +175,7 @@ export function ExpandedPlayer() {
               position: 'relative',
               flexShrink: 0,
             }}>
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&enablejsapi=1&start=${Math.floor(videoStartAt)}`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                style={{ width: '100%', height: '100%', border: 0 }}
-              />
+              <VideoPlayer videoId={videoId} startAt={videoStartAt} />
             </div>
           ) : (
             <div className="ep-art" style={{
@@ -209,7 +205,7 @@ export function ExpandedPlayer() {
           {/* Song info below art */}
           <div style={{ width: '100%', maxWidth: 440 }}>
             <div style={{
-              fontSize: 19,
+              fontSize: '1.1875rem',
               fontWeight: 700,
               color: 'var(--on-media)',
               whiteSpace: 'nowrap',
@@ -221,7 +217,7 @@ export function ExpandedPlayer() {
               {currentSong.title}
             </div>
             <div style={{
-              fontSize: 13,
+              fontSize: '0.8125rem',
               color: 'var(--on-media-muted)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -263,7 +259,7 @@ export function ExpandedPlayer() {
                 border: 0,
                 borderBottom: t === tab ? '2px solid var(--text-primary)' : '2px solid transparent',
                 padding: '15px 14px 13px',
-                fontSize: 13,
+                fontSize: '0.8125rem',
                 fontWeight: t === tab ? 600 : 400,
                 color: t === tab ? 'var(--text-primary)' : 'var(--text-secondary)',
                 cursor: 'pointer',
@@ -284,7 +280,7 @@ export function ExpandedPlayer() {
               border: 0,
               color: 'var(--text-secondary)',
               cursor: 'pointer',
-              fontSize: 13,
+              fontSize: '0.8125rem',
               fontWeight: 500,
               display: 'flex',
               alignItems: 'center',
@@ -330,8 +326,8 @@ function UpNextPanel() {
       {/* "Playing from" header */}
       <div style={{ padding: '14px 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8, marginBottom: 2 }}>Playing from</div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Queue</div>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8, marginBottom: 2 }}>Playing from</div>
+          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>Queue</div>
         </div>
         {currentSong && (
           <button
@@ -358,7 +354,7 @@ function UpNextPanel() {
               background: 'var(--panel-bg)',
               border: '1px solid var(--border)',
               color: 'var(--text-primary)',
-              fontSize: 12,
+              fontSize: '0.75rem',
               fontWeight: 500,
               cursor: 'pointer',
               transition: 'background .15s',
@@ -378,7 +374,7 @@ function UpNextPanel() {
       {/* Queue list */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
         {active.length === 0 ? (
-          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>Queue is empty</div>
+          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: '0.8125rem' }}>Queue is empty</div>
         ) : (
           active.map((song, i) => {
             const isCurrent = i === qIndex
@@ -411,15 +407,15 @@ function UpNextPanel() {
                 </div>
                 {/* Title + artist */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {song.title}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                     {song.artist}
                   </div>
                 </div>
                 {/* Duration */}
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                   {formatDuration(song.duration)}
                 </span>
               </div>
@@ -458,8 +454,8 @@ function RelatedPanel() {
       {/* Header */}
       <div style={{ padding: '14px 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8, marginBottom: 2 }}>You might like</div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>More from {primaryArtist}</div>
+          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8, marginBottom: 2 }}>You might like</div>
+          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>More from {primaryArtist}</div>
         </div>
         {relatedSongs.length > 0 && (
           <button
@@ -469,7 +465,7 @@ function RelatedPanel() {
               border: 0,
               borderRadius: 20,
               padding: '6px 14px',
-              fontSize: 12,
+              fontSize: '0.75rem',
               fontWeight: 600,
               color: '#fff',
               cursor: 'pointer',
@@ -499,7 +495,7 @@ function RelatedPanel() {
             ))}
           </div>
         ) : relatedSongs.length === 0 ? (
-          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
+          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: '0.8125rem' }}>
             No related tracks found
           </div>
         ) : (
@@ -526,10 +522,10 @@ function RelatedPanel() {
                 {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-primary)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {song.title}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+                <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                   {song.artist}{song.album ? ` • ${song.album}` : ''}
                 </div>
               </div>
@@ -542,7 +538,7 @@ function RelatedPanel() {
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               </button>
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                 {formatDuration(song.duration)}
               </span>
             </div>

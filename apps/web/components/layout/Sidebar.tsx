@@ -113,7 +113,7 @@ export function Sidebar() {
                 borderRadius: 20,
                 background: active ? 'var(--panel-bg)' : 'transparent',
                 color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                fontSize: 14,
+                fontSize: '0.875rem',
                 fontWeight: active ? 500 : 400,
                 textDecoration: 'none',
                 transition: 'background .12s, color .12s',
@@ -159,7 +159,7 @@ export function Sidebar() {
               display: 'flex', alignItems: 'center', gap: 12,
               height: 44, padding: '0 12px', margin: '0 12px',
               borderRadius: 4, background: 'none', border: 'none',
-              color: 'var(--text-secondary)', fontSize: 13,
+              color: 'var(--text-secondary)', fontSize: '0.8125rem',
               cursor: 'pointer', transition: 'background .12s',
             }}
             onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
@@ -221,7 +221,7 @@ export function Sidebar() {
               width: '100%', padding: '7px 10px', borderRadius: 6,
               border: '1px solid var(--border)',
               background: 'var(--panel-bg)', color: 'var(--text-secondary)',
-              fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
+              fontSize: '0.75rem', fontFamily: 'inherit', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -279,8 +279,8 @@ function SidebarPlaylist({
         {icon}
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 13, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
-        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>{sub}{count ? ` · ${count}` : ''}</div>
+        <div style={{ fontSize: '0.8125rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
+        <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', marginTop: 2 }}>{sub}{count ? ` · ${count}` : ''}</div>
       </div>
     </Link>
   )

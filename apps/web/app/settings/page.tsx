@@ -11,7 +11,7 @@ const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ marginBottom: 32 }}>
-      <h2 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>{title}</h2>
+      <h2 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>{title}</h2>
       <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>{children}</div>
     </section>
   )
@@ -21,8 +21,8 @@ function SettingRow({ label, description, children }: { label: string; descripti
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid var(--border)', gap: 16 }}>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>{label}</div>
-        {description && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{description}</div>}
+        <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)' }}>{label}</div>
+        {description && <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: 2 }}>{description}</div>}
       </div>
       <div style={{ flexShrink: 0 }}>{children}</div>
     </div>
@@ -45,7 +45,7 @@ function ThemeSelector() {
       onChange={(e) => setTheme(e.target.value as Theme)}
       style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8,
-        padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, cursor: 'pointer', outline: 'none',
+        padding: '8px 12px', color: 'var(--text-primary)', fontSize: '0.8125rem', cursor: 'pointer', outline: 'none',
       }}
     >
       {options.map((o) => (
@@ -71,7 +71,7 @@ function FontSizeSelector() {
       onChange={(e) => setFontSize(e.target.value as 'small' | 'medium' | 'large')}
       style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8,
-        padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, cursor: 'pointer', outline: 'none',
+        padding: '8px 12px', color: 'var(--text-primary)', fontSize: '0.8125rem', cursor: 'pointer', outline: 'none',
       }}
     >
       <option value="small" style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>Small (14px)</option>
@@ -91,7 +91,7 @@ function AudioQualitySelector() {
       onChange={(e) => setAudioQuality(e.target.value as AudioQuality)}
       style={{
         background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8,
-        padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, cursor: 'pointer', outline: 'none',
+        padding: '8px 12px', color: 'var(--text-primary)', fontSize: '0.8125rem', cursor: 'pointer', outline: 'none',
       }}
     >
       <option value="low" style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}>Low (48 kbps - Data Saver)</option>
@@ -113,7 +113,7 @@ function SliderRow({ value, min, max, step, onChange, unit = '' }: { value: numb
         onChange={(e) => onChange(parseFloat(e.target.value))}
         style={{ flex: 1, accentColor: '#ff0000', cursor: 'pointer' }}
       />
-      <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{value}{unit}</span>
+      <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', minWidth: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{value}{unit}</span>
     </div>
   )
 }
@@ -173,7 +173,7 @@ function SleepTimerSelector() {
             key={min}
             onClick={() => setSleepTimer(min)}
             style={{
-              padding: '6px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+              padding: '6px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
               background: sleepTimer === min ? '#ff0000' : 'var(--panel-bg)',
               border: '1px solid', borderColor: sleepTimer === min ? '#ff0000' : 'var(--border)',
               color: sleepTimer === min ? '#fff' : 'var(--text-primary)', transition: 'all .15s',
@@ -184,13 +184,13 @@ function SleepTimerSelector() {
         ))}
       </div>
       {remainingMin !== null && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#ff4d4d', fontWeight: 500 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.75rem', color: '#ff4d4d', fontWeight: 500 }}>
           <span>Active: Pausing in ~{remainingMin} min</span>
           <button
             onClick={() => setSleepTimer(0)}
             style={{
               background: 'transparent', border: '1px solid var(--border)', borderRadius: 12,
-              padding: '2px 8px', fontSize: 11, color: 'var(--text-secondary)', cursor: 'pointer',
+              padding: '2px 8px', fontSize: '0.6875rem', color: 'var(--text-secondary)', cursor: 'pointer',
             }}
           >
             Cancel
@@ -223,7 +223,7 @@ function EQPresetSelector() {
           onClick={() => setEqPreset(p.value)}
           disabled={!eqEnabled}
           style={{
-            padding: '6px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: eqEnabled ? 'pointer' : 'not-allowed',
+            padding: '6px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600, cursor: eqEnabled ? 'pointer' : 'not-allowed',
             opacity: eqEnabled ? 1 : 0.5,
             background: eqPreset === p.value ? '#ff0000' : 'var(--panel-bg)',
             border: '1px solid', borderColor: eqPreset === p.value ? '#ff0000' : 'var(--border)',
@@ -274,8 +274,8 @@ function EqualizerBands() {
               opacity: eqEnabled && eqPreset === 'custom' ? 1 : 0.4,
             }}
           />
-          <span style={{ fontSize: 10, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{freq >= 1000 ? `${freq / 1000}k` : freq}Hz</span>
-          <span style={{ fontSize: 11, fontWeight: 600, color: (localBands[i] ?? 0) > 0 ? '#ff0000' : (localBands[i] ?? 0) < 0 ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
+          <span style={{ fontSize: '0.625rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{freq >= 1000 ? `${freq / 1000}k` : freq}Hz</span>
+          <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: (localBands[i] ?? 0) > 0 ? '#ff0000' : (localBands[i] ?? 0) < 0 ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
             {(localBands[i] ?? 0) > 0 ? '+' : ''}{localBands[i] ?? 0}dB
           </span>
         </div>
@@ -344,7 +344,7 @@ function DataActions() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <button
         onClick={exportData}
-        style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: 13, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
+        style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
         onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
       >
@@ -357,7 +357,7 @@ function DataActions() {
         tabIndex={0}
         onClick={() => fileInputRef.current?.click()}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
-        style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: 13, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
+        style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
         onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
       >
@@ -377,7 +377,7 @@ function DataActions() {
 
       <button
         onClick={clearData}
-        style={{ textAlign: 'left', background: 'transparent', border: '1px solid rgba(255,0,0,.3)', color: '#ff0000', borderRadius: 8, padding: '12px 16px', fontSize: 13, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
+        style={{ textAlign: 'left', background: 'transparent', border: '1px solid rgba(255,0,0,.3)', color: '#ff0000', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
         onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,0,0,.08)'}
         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
       >
@@ -390,7 +390,7 @@ function DataActions() {
 
 function AboutSection() {
   return (
-    <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 2 }}>
+    <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 2 }}>
       <div><strong style={{ color: 'var(--text-primary)' }}>Music</strong> — YouTube Music Web</div>
       <div>Version 1.0.0</div>
       <div style={{ marginTop: 12 }}>Built with Next.js 15, React 19, Zustand, TanStack Query</div>
@@ -413,7 +413,7 @@ function SettingsContent() {
 
   return (
     <div style={{ maxWidth: 720, margin: '0 auto' }}>
-      <h1 style={{ fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.5px', marginBottom: 32 }}>Settings</h1>
+      <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.5px', marginBottom: 32 }}>Settings</h1>
 
       <Section title="Appearance">
         <SettingRow label="Theme" description="Choose color scheme (Dark, Light, or follow System)">

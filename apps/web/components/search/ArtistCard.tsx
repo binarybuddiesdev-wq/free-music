@@ -81,7 +81,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
       <div style={{ marginTop: 12, width: '100%' }}>
         <div
           style={{
-            fontSize: 14,
+            fontSize: '0.875rem',
             fontWeight: 600,
             color: 'var(--text-primary)',
             whiteSpace: 'nowrap',
@@ -93,7 +93,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
         </div>
         <div
           style={{
-            fontSize: 12,
+            fontSize: '0.75rem',
             color: 'var(--text-secondary)',
             whiteSpace: 'nowrap',
             overflow: 'hidden',

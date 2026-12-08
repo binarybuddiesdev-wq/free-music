@@ -209,7 +209,7 @@ select {
   border: 1px solid var(--border) !important;
   border-radius: 8px !important;
   padding: 8px 12px !important;
-  font-size: 13px !important;
+  font-size: 0.8125rem !important;
   cursor: pointer !important;
   outline: none !important;
 }

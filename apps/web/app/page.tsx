@@ -60,7 +60,7 @@ function ListenAgainSection({ songs }: { songs: Song[] }) {
 
   return (
     <section style={{ marginBottom: 32 }}>
-      <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px', marginBottom: 16 }}>Listen again</h2>
+      <h2 style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px', marginBottom: 16 }}>Listen again</h2>
       <CarouselRow>
         {songs.map((song, i) => (
           <SongCard key={song.id} song={song} queue={songs} index={i} />

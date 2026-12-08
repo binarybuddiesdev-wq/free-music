@@ -63,7 +63,7 @@ export default function ErrorBoundary({
         <div>
           <h2
             style={{
-              fontSize: 20,
+              fontSize: '1.25rem',
               fontWeight: 700,
               color: 'var(--text-primary)',
               margin: '0 0 8px',
@@ -73,7 +73,7 @@ export default function ErrorBoundary({
           </h2>
           <p
             style={{
-              fontSize: 14,
+              fontSize: '0.875rem',
               color: 'var(--text-secondary)',
               margin: 0,
               lineHeight: 1.5,
@@ -103,7 +103,7 @@ export default function ErrorBoundary({
               background: 'var(--text-primary)',
               color: 'var(--bg-base)',
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: '0.875rem',
               border: 'none',
               cursor: 'pointer',
               transition: 'opacity 0.15s ease',
@@ -126,7 +126,7 @@ export default function ErrorBoundary({
               background: 'var(--panel-bg)',
               color: 'var(--text-primary)',
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: '0.875rem',
               border: '1px solid var(--border)',
               textDecoration: 'none',
               cursor: 'pointer',

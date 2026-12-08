@@ -8,6 +8,7 @@ import { ContextMenu } from '@/components/ui/ContextMenu'
 import { formatDuration, truncate, onEnterSpace, fisherYates, sizedImage } from '@/lib/utils'
 import {
   getAllOfflineSongs,
+  recordToSong,
   removeOfflineSong,
   clearAllOfflineSongs,
   getOfflineStorageEstimate,
@@ -45,7 +46,7 @@ function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Son
       onKeyDown={(e) => onEnterSpace(e, () => playSong(song, queue, index))}
       onContextMenu={(e) => onContextMenu(e, song)}
     >
-      <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: 12, fontWeight: isCurrent ? 700 : 400 }}>
+      <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
         {isCurrent && isPlaying ? (
           <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16" style={{ marginLeft: 'auto' }}>
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
@@ -56,12 +57,12 @@ function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Son
         {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {truncate(song.title, 50)}
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0 }}>{formatDuration(song.duration)}</div>
+      <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{formatDuration(song.duration)}</div>
     </div>
   )
 }
@@ -82,15 +83,15 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
           <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
         </button>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }}>{playlist.name}</h1>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{playlist.songs.length} songs</div>
+          <h1 style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)' }}>{playlist.name}</h1>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 2 }}>{playlist.songs.length} songs</div>
         </div>
         <div style={{ flex: 1 }} />
         {playlist.songs.length > 0 && (
           <>
             <button
               onClick={() => playSong(playlist.songs[0], playlist.songs, 0)}
-              style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
               Play all
@@ -100,7 +101,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
                 const shuffled = fisherYates(playlist.songs)
                 playSong(shuffled[0], shuffled, 0)
               }}
-              style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
               Shuffle
@@ -109,7 +110,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
         )}
         <button
           onClick={() => { deletePlaylist(playlist.id); onBack() }}
-          style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '7px 14px', fontSize: 13, cursor: 'pointer' }}
+          style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '7px 14px', fontSize: '0.8125rem', cursor: 'pointer' }}
         >
           Delete
         </button>
@@ -117,7 +118,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
 
       {playlist.songs.length === 0 ? (
         <div style={{ textAlign: 'center', marginTop: 48, color: 'var(--text-tertiary)' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>🎵</div>
+          <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>🎵</div>
           <div>No songs yet. Right-click any song to add it here.</div>
         </div>
       ) : (
@@ -229,7 +230,7 @@ function LibraryContent() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 20 }}>Library</h1>
+      <h1 style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 20 }}>Library</h1>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 24, borderBottom: '1px solid var(--border)' }}>
@@ -242,7 +243,7 @@ function LibraryContent() {
               border: 'none',
               cursor: 'pointer',
               padding: '10px 16px',
-              fontSize: 14,
+              fontSize: '0.875rem',
               color: tab === t.id ? 'var(--text-primary)' : 'var(--text-tertiary)',
               fontWeight: tab === t.id ? 600 : 400,
               borderBottom: tab === t.id ? '2px solid var(--text-primary)' : '2px solid transparent',
@@ -262,15 +263,15 @@ function LibraryContent() {
               <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
               </svg>
-              <div style={{ fontSize: 15 }}>Songs you like will appear here</div>
-              <div style={{ fontSize: 13, marginTop: 6 }}>Click the heart icon on any song to save it</div>
+              <div style={{ fontSize: '0.9375rem' }}>Songs you like will appear here</div>
+              <div style={{ fontSize: '0.8125rem', marginTop: 6 }}>Click the heart icon on any song to save it</div>
             </div>
           ) : (
             <>
               <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button
                   onClick={() => playSong(liked[0], liked, 0)}
-                  style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -280,12 +281,12 @@ function LibraryContent() {
                     const shuffled = fisherYates(liked)
                     playSong(shuffled[0], shuffled, 0)
                   }}
-                  style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
                 </button>
-                <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{liked.length} songs</span>
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{liked.length} songs</span>
               </div>
               {liked.map((song, i) => (
                 <SongRow key={song.id} song={song} queue={liked} index={i} onContextMenu={handleContextMenu} />
@@ -303,15 +304,15 @@ function LibraryContent() {
               <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
                 <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
               </svg>
-              <div style={{ fontSize: 15 }}>Your listening history will appear here</div>
+              <div style={{ fontSize: '0.9375rem' }}>Your listening history will appear here</div>
             </div>
           ) : (
             <>
               <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{displayHistory.length} songs</span>
+                <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{displayHistory.length} songs</span>
                 <button
                   onClick={() => playSong(displayHistory[0], displayHistory, 0)}
-                  style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: 'none', borderRadius: 20, padding: '6px 16px', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+                  style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: 'none', borderRadius: 20, padding: '6px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M8 5v14l11-7z" /></svg>
                   Play recent
@@ -334,7 +335,7 @@ function LibraryContent() {
                 const name = prompt('Playlist name:')
                 if (name?.trim()) createPlaylist(name.trim())
               }}
-              style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '7px 16px', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '7px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               New playlist
@@ -346,8 +347,8 @@ function LibraryContent() {
               <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
                 <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
               </svg>
-              <div style={{ fontSize: 15 }}>No playlists yet</div>
-              <div style={{ fontSize: 13, marginTop: 6 }}>Right-click any song to save it to a playlist</div>
+              <div style={{ fontSize: '0.9375rem' }}>No playlists yet</div>
+              <div style={{ fontSize: '0.8125rem', marginTop: 6 }}>Right-click any song to save it to a playlist</div>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 16 }}>
@@ -372,8 +373,8 @@ function LibraryContent() {
                     )}
                   </div>
                   <div style={{ padding: '10px 12px' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{pl.songs.length} songs</div>
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.name}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>{pl.songs.length} songs</div>
                   </div>
                 </div>
               ))}
@@ -390,8 +391,8 @@ function LibraryContent() {
               <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
                 <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
               </svg>
-              <div style={{ fontSize: 15 }}>No offline songs yet</div>
-              <div style={{ fontSize: 13, marginTop: 6, maxWidth: 360, margin: '6px auto 0', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.9375rem' }}>No offline songs yet</div>
+              <div style={{ fontSize: '0.8125rem', marginTop: 6, maxWidth: 360, margin: '6px auto 0', lineHeight: 1.5 }}>
                 Right-click any track and choose &quot;Download for offline&quot; to listen without an internet connection.
               </div>
             </div>
@@ -401,17 +402,7 @@ function LibraryContent() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <button
                     onClick={() => {
-                      const queueSongs: Song[] = downloads.map((d) => ({
-                        id: d.id,
-                        title: d.title,
-                        artist: d.artist,
-                        album: d.album || '',
-                        duration: d.duration,
-                        image: d.image || '',
-                        downloadUrl: d.downloadUrl || '',
-                        language: d.language || '',
-                        year: d.year,
-                      }))
+                      const queueSongs = downloads.map(recordToSong)
                       playSong(queueSongs[0], queueSongs, 0)
                     }}
                     style={{
@@ -420,7 +411,7 @@ function LibraryContent() {
                       border: 'none',
                       borderRadius: 20,
                       padding: '8px 20px',
-                      fontSize: 13,
+                      fontSize: '0.8125rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
@@ -433,17 +424,7 @@ function LibraryContent() {
                   </button>
                   <button
                     onClick={() => {
-                      const queueSongs: Song[] = downloads.map((d) => ({
-                        id: d.id,
-                        title: d.title,
-                        artist: d.artist,
-                        album: d.album || '',
-                        duration: d.duration,
-                        image: d.image || '',
-                        downloadUrl: d.downloadUrl || '',
-                        language: d.language || '',
-                        year: d.year,
-                      }))
+                      const queueSongs = downloads.map(recordToSong)
                       const shuffled = fisherYates(queueSongs)
                       playSong(shuffled[0], shuffled, 0)
                     }}
@@ -453,7 +434,7 @@ function LibraryContent() {
                       border: '1px solid var(--border)',
                       borderRadius: 20,
                       padding: '8px 16px',
-                      fontSize: 13,
+                      fontSize: '0.8125rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
@@ -464,7 +445,7 @@ function LibraryContent() {
                     <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                     Shuffle
                   </button>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>
                     {downloads.length} {downloads.length === 1 ? 'song' : 'songs'} • {formatBytes(storageEstimate.usage)} used
                   </span>
                 </div>
@@ -483,7 +464,7 @@ function LibraryContent() {
                     color: 'var(--text-secondary)',
                     borderRadius: 20,
                     padding: '6px 14px',
-                    fontSize: 12,
+                    fontSize: '0.75rem',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -500,28 +481,8 @@ function LibraryContent() {
               </div>
 
               {downloads.map((item, i) => {
-                const song: Song = {
-                  id: item.id,
-                  title: item.title,
-                  artist: item.artist,
-                  album: item.album || '',
-                  duration: item.duration,
-                  image: item.image || '',
-                  downloadUrl: item.downloadUrl || '',
-                  language: item.language || '',
-                  year: item.year,
-                }
-                const queueSongs: Song[] = downloads.map((d) => ({
-                  id: d.id,
-                  title: d.title,
-                  artist: d.artist,
-                  album: d.album || '',
-                  duration: d.duration,
-                  image: d.image || '',
-                  downloadUrl: d.downloadUrl || '',
-                  language: d.language || '',
-                  year: d.year,
-                }))
+                const song = recordToSong(item)
+                const queueSongs = downloads.map(recordToSong)
 
                 return (
                   <div key={item.id} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -534,7 +495,7 @@ function LibraryContent() {
                       />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 12, flexShrink: 0 }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-tertiary)', background: 'var(--panel-bg)', padding: '2px 8px', borderRadius: 10 }}>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', background: 'var(--panel-bg)', padding: '2px 8px', borderRadius: 10 }}>
                         {formatBytes(item.fileSize)}
                       </span>
                       <button

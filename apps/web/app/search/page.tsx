@@ -67,11 +67,11 @@ function SearchResults() {
   if (!q) {
     return (
       <div style={{ textAlign: 'center', marginTop: 80 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
-        <div style={{ fontSize: 18, color: 'var(--text-secondary)', fontWeight: 500 }}>
+        <div style={{ fontSize: '3rem', marginBottom: 16 }}>🔍</div>
+        <div style={{ fontSize: '1.125rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
           Search for songs, albums, artists, or playlists
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 8 }}>
+        <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginTop: 8 }}>
           Discover music in any language
         </div>
       </div>
@@ -104,7 +104,7 @@ function SearchResults() {
                 border: '1px solid var(--border)',
                 borderRadius: 20,
                 padding: '7px 18px',
-                fontSize: 13,
+                fontSize: '0.8125rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -117,7 +117,7 @@ function SearchResults() {
         })}
       </div>
 
-      <h1 style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 20, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <h1 style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginBottom: 20, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.6 }}>
         {isLoading ? 'Searching…' : `${activeTab} results for "${q}"`}
       </h1>
 
@@ -130,7 +130,7 @@ function SearchResults() {
         </div>
       ) : isError ? (
         <div style={{ textAlign: 'center', marginTop: 48 }}>
-          <div style={{ color: 'var(--text-secondary)', fontSize: 15, marginBottom: 16 }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9375rem', marginBottom: 16 }}>
             Something went wrong while searching.
           </div>
           <button
@@ -142,7 +142,7 @@ function SearchResults() {
               border: '1px solid var(--border)',
               borderRadius: 20,
               padding: '8px 22px',
-              fontSize: 13,
+              fontSize: '0.8125rem',
               fontWeight: 600,
               cursor: 'pointer',
             }}
@@ -151,7 +151,7 @@ function SearchResults() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div style={{ color: 'var(--text-secondary)', marginTop: 40, fontSize: 15, textAlign: 'center' }}>
+        <div style={{ color: 'var(--text-secondary)', marginTop: 40, fontSize: '0.9375rem', textAlign: 'center' }}>
           No {activeTab.toLowerCase()} found for &quot;{q}&quot;
         </div>
       ) : (
@@ -200,7 +200,7 @@ function SearchResults() {
                   border: '1px solid var(--border)',
                   borderRadius: 24,
                   padding: '10px 32px',
-                  fontSize: 14,
+                  fontSize: '0.875rem',
                   fontWeight: 600,
                   cursor: isFetchingNextPage ? 'wait' : 'pointer',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',

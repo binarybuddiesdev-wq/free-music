@@ -338,20 +338,20 @@ Fixed in code, each with tests where the logic is testable outside a browser:
 | 04 stale recommendations | Fixed — one shared request per seed, identity re-checked after every `await`, radio in expanded player guarded |
 | 05, 06 empty URL / `play()` rejection | Fixed — old source silenced; `playElement()` resets UI on rejection |
 | 07, 08 same-song loading, video time leak | Fixed in `player.store.ts` |
-| 09 video ↔ player lifecycle | Partly fixed — pausing/sleep timer now leaves video mode, which stops the iframe. Position hand-off from the embedded iframe is **not** implemented (needs the YouTube IFrame API in `ExpandedPlayer`) |
-| 10 offline route data | Fixed — network-first RSC cache in `sw.js` (`CACHE_VERSION` v2) |
-| 11 offline artwork | **Open** — artwork is not stored with downloads |
+| 09 video ↔ player lifecycle | Fixed — `VideoPlayer` (YouTube IFrame API) mirrors position/duration into the store, pause/sleep timer hand the position to audio, video end advances the queue. Not verified against live YouTube playback |
+| 10 offline route data | Fixed — network-first RSC cache in `sw.js` (`CACHE_VERSION` v3, prefetch payloads kept under their own key); verified by `e2e/offline.prod.spec.ts` |
+| 11 offline artwork | Fixed — cover saved with the download (`imageData`, best effort: skipped if the CDN blocks CORS or the image exceeds 400 KB); Downloads list and player use it |
 | 12 SW cache writes | Fixed — writes registered with `waitUntil` |
 | 13 upstream failures cached | Fixed — libs throw, routes return uncacheable 502 |
 | 14 unchecked `res.ok` | Fixed — `fetchJson` everywhere |
 | 15, 16 pagination | Fixed — `useInfiniteQuery` + `lib/search-pages.ts` |
 | 17, 18 nested/slider keys | Fixed — `onEnterSpace`, slider, global shortcuts |
-| 19 font-size setting | **Open** — most UI text is inline `px`; needs a typography-token migration |
+| 19 font-size setting | Fixed — all inline `fontSize` values converted to `rem`; the lyrics size keeps its own px setting |
 | 20 expanded player theming | Fixed — `--media-*` tokens |
 | 21 visualizer idle loop | Fixed |
 | 22 IndexedDB commit | Fixed |
 | 23 lyrics offset | Fixed (store, persisted value, toast) |
-| 24 weak tests | Fixed — tests drive the real stores; vacuous e2e removed/rewritten. Offline e2e against a production build is still **open** |
+| 24 weak tests | Fixed — tests drive the real stores; vacuous e2e removed/rewritten. Offline e2e against a production build added (`pnpm --filter web test:e2e:offline`) |
 | 25 player inset | Fixed — `--player-inset` |
 | 26 rename draft | Fixed |
 | 27 playlist ids | Fixed |

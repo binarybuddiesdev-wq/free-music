@@ -72,7 +72,7 @@ function SortableQueueItem({
           </svg>
         </button>
 
-        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: 12, fontWeight: isCurrent ? 700 : 400 }}>
+        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
           {isCurrent && isPlaying ? (
             <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16" style={{ marginLeft: 'auto' }}>
               <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
@@ -85,13 +85,13 @@ function SortableQueueItem({
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13, color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {song.title}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
         </div>
 
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0 }}>{formatDuration(song.duration)}</div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{formatDuration(song.duration)}</div>
 
         {canRemove && (
           <button
@@ -184,14 +184,14 @@ export function QueueDrawer() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '16px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0,
       }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '.3px' }}>
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '.3px' }}>
           Up Next ({activeQueue.length})
         </h2>
         <div style={{ display: 'flex', gap: 8 }}>
           {activeQueue.length > 0 && (
             <button
               onClick={() => { setQueue([], 0) }}
-              style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '6px 12px', fontSize: 12, cursor: 'pointer' }}
+              style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '6px 12px', fontSize: '0.75rem', cursor: 'pointer' }}
             >
               Clear
             </button>
@@ -223,8 +223,8 @@ export function QueueDrawer() {
             <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
           </svg>
           <div>
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Autoplay similar songs</div>
-            <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{autoplay ? 'Playing infinitely' : 'Stops when queue ends'}</div>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>Autoplay similar songs</div>
+            <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{autoplay ? 'Playing infinitely' : 'Stops when queue ends'}</div>
           </div>
         </div>
         <button
@@ -259,9 +259,9 @@ export function QueueDrawer() {
 
       {activeQueue.length === 0 ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)', gap: 12, padding: '0 20px', textAlign: 'center' }}>
-          <div style={{ fontSize: 48 }}>🎵</div>
-          <div style={{ fontSize: 14 }}>Queue is empty</div>
-          <div style={{ fontSize: 12 }}>Play something to fill it up</div>
+          <div style={{ fontSize: '3rem' }}>🎵</div>
+          <div style={{ fontSize: '0.875rem' }}>Queue is empty</div>
+          <div style={{ fontSize: '0.75rem' }}>Play something to fill it up</div>
         </div>
       ) : (
         <DndContext

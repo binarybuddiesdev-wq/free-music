@@ -217,7 +217,7 @@ export function Header() {
             <rect width="28" height="20" rx="5" fill="#FF0000"/>
             <path d="M11 14V6l8 4-8 4z" fill="white"/>
           </svg>
-          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px', fontFamily: 'Roboto, sans-serif' }}>
+          <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px', fontFamily: 'Roboto, sans-serif' }}>
             Music
           </span>
         </Link>
@@ -276,7 +276,7 @@ export function Header() {
                 width: '100%', padding: '8px 16px 8px 40px', borderRadius: 24,
                 border: '1px solid var(--border)',
                 background: 'var(--panel-bg)', color: 'var(--text-primary)',
-                fontSize: 14, fontFamily: 'Roboto, sans-serif', outline: 'none',
+                fontSize: '0.875rem', fontFamily: 'Roboto, sans-serif', outline: 'none',
               }}
               onFocusCapture={e => { e.target.style.borderColor = '#ff0000'; e.target.style.background = 'var(--bg-elevated)' }}
               onBlurCapture={e => { e.target.style.borderColor = 'var(--border)'; e.target.style.background = 'var(--panel-bg)' }}
@@ -319,7 +319,7 @@ export function Header() {
                       padding: '10px 16px',
                       cursor: 'pointer',
                       color: 'var(--text-primary)',
-                      fontSize: 13,
+                      fontSize: '0.8125rem',
                       borderBottom: suggestions.length > 0 ? '1px solid var(--border)' : 'none',
                       background: activeIndex === -1 ? 'var(--panel-bg)' : 'transparent',
                       transition: 'background .1s',
@@ -330,11 +330,11 @@ export function Header() {
                       <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                     </svg>
                     <span style={{ flex: 1 }}>Search for <strong style={{ color: 'var(--text-primary)' }}>&quot;{debouncedQuery}&quot;</strong></span>
-                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Press Enter</span>
+                    <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Press Enter</span>
                   </div>
 
                   {isLoading && suggestions.length === 0 && (
-                    <div style={{ padding: '14px 16px', fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center' }}>
+                    <div style={{ padding: '14px 16px', fontSize: '0.75rem', color: 'var(--text-tertiary)', textAlign: 'center' }}>
                       Searching suggestions…
                     </div>
                   )}
@@ -361,14 +361,14 @@ export function Header() {
                         {song.image && <Image src={song.image} alt={song.title} fill sizes="36px" style={{ objectFit: 'cover' }} unoptimized />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {song.title}
                         </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
                           Song • {song.artist}{song.album ? ` • ${song.album}` : ''}
                         </div>
                       </div>
-                      <span style={{ fontSize: 11, color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                         {formatDuration(song.duration)}
                       </span>
                     </div>
@@ -377,7 +377,7 @@ export function Header() {
               ) : recentSearches.length > 0 ? (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px 6px', borderBottom: '1px solid var(--border)' }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                       Recent Searches
                     </span>
                     <button
@@ -390,7 +390,7 @@ export function Header() {
                       style={{
                         background: 'transparent',
                         border: 0,
-                        fontSize: 12,
+                        fontSize: '0.75rem',
                         color: 'var(--text-secondary)',
                         cursor: 'pointer',
                         padding: '2px 6px',
@@ -414,7 +414,7 @@ export function Header() {
                         padding: '9px 16px',
                         cursor: 'pointer',
                         color: 'var(--text-primary)',
-                        fontSize: 13,
+                        fontSize: '0.8125rem',
                         transition: 'background .1s',
                       }}
                       onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--panel-bg)')}
@@ -475,7 +475,7 @@ export function Header() {
               borderRadius: 20,
               padding: '6px 14px',
               color: 'var(--text-primary)',
-              fontSize: 12,
+              fontSize: '0.75rem',
               fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
@@ -492,7 +492,7 @@ export function Header() {
             <span>Install</span>
           </button>
         )}
-        <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#7c4dff', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, cursor: 'pointer', marginLeft: 4 }}>
+        <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#7c4dff', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', marginLeft: 4 }}>
           Y
         </div>
       </div>

@@ -1,7 +1,7 @@
 /* Free Music service worker — hand-written, no build step.
  * Bump CACHE_VERSION whenever the caching rules or SHELL_URLS change.
  * Audio is intentionally NOT cached here: offline songs live in IndexedDB (lib/offline-storage.ts). */
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v3'
 const SHELL_CACHE = `fm-shell-${CACHE_VERSION}`
 const STATIC_CACHE = `fm-static-${CACHE_VERSION}`
 const IMAGE_CACHE = `fm-images-${CACHE_VERSION}`
@@ -45,8 +45,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(handleNavigation(event, url))
     return
   }
-  // Router prefetches carry partial payloads: caching them under the page's key would break the real visit
-  if (request.headers.get('RSC') === '1' && !request.headers.has('Next-Router-Prefetch')) {
+  if (request.headers.get('RSC') === '1') {
     event.respondWith(handleRouteData(event, url))
     return
   }
@@ -93,11 +92,12 @@ async function handleNavigation(event, url) {
   }
 }
 
-/** Network first; offline, serve the last payload seen for that page. With none, the failed fetch makes the router fall back to a full navigation, which handleNavigation serves. */
+/** Network first; offline, serve the last payload of the same kind seen for that page. With none, the failed fetch makes the router fall back to a full navigation, which handleNavigation serves. */
 async function handleRouteData(event, url) {
   const cache = await caches.open(ROUTE_DATA_CACHE)
-  // Keyed by path only: the `_rsc` query value changes per request
-  const key = url.pathname
+  // Keyed by path only (the `_rsc` query value changes per request). Router prefetches may carry a PARTIAL
+  // payload for dynamic routes, so they live under their own key and only ever answer other prefetches.
+  const key = event.request.headers.has('Next-Router-Prefetch') ? `${url.pathname}#prefetch` : url.pathname
   try {
     const response = await fetch(event.request)
     if (response.ok) {

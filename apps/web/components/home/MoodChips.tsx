@@ -32,7 +32,7 @@ export function MoodChips({ active: controlledActive, onSelect }: MoodChipsProps
             onClick={() => handleClick(chip)}
             style={{
               flexShrink: 0, padding: '6px 14px', borderRadius: 20,
-              border: '1px solid var(--border)', cursor: 'pointer', fontSize: 13, fontWeight: 500,
+              border: '1px solid var(--border)', cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 500,
               fontFamily: 'Roboto, sans-serif', whiteSpace: 'nowrap',
               background: isActive ? 'var(--text-primary)' : 'var(--panel-bg)',
               color: isActive ? 'var(--bg-base)' : 'var(--text-primary)',

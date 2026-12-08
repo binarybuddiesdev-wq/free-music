@@ -38,10 +38,10 @@ export default function GlobalError({
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 700 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '1.375rem', fontWeight: 700 }}>
             Playback Shell Interrupted
           </h2>
-          <p style={{ margin: '0 0 24px', fontSize: 14, color: '#aaa', lineHeight: 1.5 }}>
+          <p style={{ margin: '0 0 24px', fontSize: '0.875rem', color: '#aaa', lineHeight: 1.5 }}>
             A critical error occurred. Please reload to re-initialize the audio engine and player controls.
           </p>
           <button
@@ -52,7 +52,7 @@ export default function GlobalError({
               background: '#ffffff',
               color: '#000000',
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: '0.875rem',
               border: 'none',
               cursor: 'pointer',
             }}

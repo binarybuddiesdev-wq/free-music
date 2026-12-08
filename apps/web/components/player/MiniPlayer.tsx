@@ -80,11 +80,11 @@ export function MiniPlayer() {
             {currentSong.image && <Image src={sizedImage(currentSong.image, 150)} alt={currentSong.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
           </div>
           <div style={{ minWidth: 0, textAlign: 'center' }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {currentSong.title}
             </div>
             {subtitle && (
-              <div style={{ fontSize: 11, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+              <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                 {subtitle}
               </div>
             )}
@@ -112,7 +112,7 @@ export function MiniPlayer() {
             <div style={{ position: 'relative', display: 'flex' }}>
               <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
               {repeatMode === 'one' && (
-                <span style={{ position: 'absolute', top: -5, right: -5, fontSize: 8, fontWeight: 800, color: '#fff', background: '#cc0000', borderRadius: 3, padding: '0 2px', lineHeight: '12px' }}>1</span>
+                <span style={{ position: 'absolute', top: -5, right: -5, fontSize: '0.5rem', fontWeight: 800, color: '#fff', background: '#cc0000', borderRadius: 3, padding: '0 2px', lineHeight: '12px' }}>1</span>
               )}
             </div>
           </IcoBtn>
@@ -230,7 +230,7 @@ function PlaybackTime() {
   const seconds = usePlayerStore((s) => Math.floor(s.progress))
   const duration = usePlayerStore((s) => s.duration)
   return (
-    <span className="mp-hide-mid" style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap', marginLeft: 6, fontVariantNumeric: 'tabular-nums', letterSpacing: .2 }}>
+    <span className="mp-hide-mid" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', marginLeft: 6, fontVariantNumeric: 'tabular-nums', letterSpacing: .2 }}>
       {formatDuration(seconds)}&nbsp;/&nbsp;{formatDuration(duration)}
     </span>
   )

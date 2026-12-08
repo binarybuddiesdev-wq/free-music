@@ -32,7 +32,7 @@ export function QuickPicksSection({ languageOverride }: { languageOverride?: str
 
   return (
     <section style={{ marginBottom: 32 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12, letterSpacing: '-.2px' }}>Quick picks</h2>
+      <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12, letterSpacing: '-.2px' }}>Quick picks</h2>
       <div className="qp-grid">
         {loading
           ? Array.from({ length: 20 }).map((_, i) => <QuickPickSkeleton key={i} />)
@@ -98,25 +98,25 @@ function QuickPickRow({ song, isCurrent, isPlaying, liked, onPlay, onLike }: {
         {/* Text */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontSize: 13, fontWeight: 500,
+            fontSize: '0.8125rem', fontWeight: 500,
             color: isCurrent ? '#ff0000' : 'var(--text-primary)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.3,
           }}>
             {song.title}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
             {song.artist}
           </div>
         </div>
 
         {/* Duration + like + more */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)', minWidth: 32, textAlign: 'right' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', minWidth: 32, textAlign: 'right' }}>
             {formatDuration(song.duration)}
           </span>
           <button
             onClick={onLike}
-            style={{ width: 30, height: 30, borderRadius: '50%', background: 'transparent', border: 0, color: liked ? '#ff0000' : 'var(--text-secondary)', cursor: 'pointer', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color .15s' }}
+            style={{ width: 30, height: 30, borderRadius: '50%', background: 'transparent', border: 0, color: liked ? '#ff0000' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color .15s' }}
           >
             {liked ? '♥' : '♡'}
           </button>

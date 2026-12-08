@@ -30,7 +30,7 @@ function MoodSection({ mood, language }: { mood: typeof MOODS[0]; language: stri
 
   return (
     <section style={{ marginBottom: 40 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 16 }}>
+      <h2 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 16 }}>
         {mood.emoji} {mood.label}
       </h2>
       <CarouselRow style={{ gap: 16, margin: 0, paddingLeft: 0, paddingRight: 0 }}>
@@ -49,7 +49,7 @@ export default function ExplorePage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 24 }}>Explore</h1>
+      <h1 style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 24 }}>Explore</h1>
       {MOODS.map((mood) => (
         <MoodSection key={mood.label} mood={mood} language={language} />
       ))}

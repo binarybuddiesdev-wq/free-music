@@ -52,7 +52,7 @@ export function LyricsPanel() {
   if (!currentSong) {
     return (
       <div style={centerStyle}>
-        <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>Play a song to see lyrics</span>
+        <span style={{ fontSize: '0.875rem', color: 'var(--text-tertiary)' }}>Play a song to see lyrics</span>
       </div>
     )
   }
@@ -61,7 +61,7 @@ export function LyricsPanel() {
     return (
       <div style={centerStyle}>
         <div style={spinnerStyle} />
-        <span style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 12 }}>Loading lyrics…</span>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginTop: 12 }}>Loading lyrics…</span>
       </div>
     )
   }
@@ -72,7 +72,7 @@ export function LyricsPanel() {
         <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="48" height="48" style={{ marginBottom: 12 }}>
           <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
         </svg>
-        <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>No lyrics found for this song</span>
+        <span style={{ fontSize: '0.875rem', color: 'var(--text-tertiary)' }}>No lyrics found for this song</span>
       </div>
     )
   }
@@ -125,7 +125,7 @@ export function LyricsPanel() {
         gap: 8,
         padding: '8px 16px',
         borderBottom: '1px solid var(--border)',
-        fontSize: 12,
+        fontSize: '0.75rem',
         color: 'var(--text-secondary)',
         flexShrink: 0,
       }}>
@@ -213,7 +213,7 @@ const syncBtnStyle: React.CSSProperties = {
   color: 'var(--text-primary)',
   borderRadius: 12,
   padding: '2px 8px',
-  fontSize: 11,
+  fontSize: '0.6875rem',
   fontWeight: 500,
   cursor: 'pointer',
   transition: 'background .15s',

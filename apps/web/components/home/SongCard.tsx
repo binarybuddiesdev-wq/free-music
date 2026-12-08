@@ -58,7 +58,7 @@ export function SongCard({ song, queue, index }: SongCardProps) {
               unoptimized
             />
           ) : (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>🎵</div>
+            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem' }}>🎵</div>
           )}
 
           {/* Play button — bottom right on hover */}
@@ -68,7 +68,7 @@ export function SongCard({ song, queue, index }: SongCardProps) {
               position: 'absolute', right: 8, bottom: 8,
               width: 40, height: 40, borderRadius: '50%',
               background: 'rgba(30,30,30,.9)', color: '#fff',
-              fontSize: 14, cursor: 'pointer',
+              fontSize: '0.875rem', cursor: 'pointer',
               opacity: hovered ? 1 : 0,
               transform: hovered ? 'translateY(0)' : 'translateY(8px)',
               transition: '.2s', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -114,13 +114,13 @@ export function SongCard({ song, queue, index }: SongCardProps) {
         {/* Text */}
         <div style={{ height: 48, marginTop: 8, overflow: 'hidden' }}>
           <div style={{
-            fontSize: 14, fontWeight: isCurrent ? 600 : 500,
+            fontSize: '0.875rem', fontWeight: isCurrent ? 600 : 500,
             color: isCurrent ? '#ff0000' : 'var(--text-primary)', lineHeight: 1.3,
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden',
           }}>
             {song.title}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
             {song.artist}
           </div>
         </div>

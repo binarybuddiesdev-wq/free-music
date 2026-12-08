@@ -1,35 +1,10 @@
 'use client'
-import { useEffect, useRef, useState, Suspense } from 'react'
+import { useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { usePlayerStore } from '@/stores/player.store'
 import { videoIdQuery } from '@/lib/detail-queries'
-
-declare global {
-  interface Window {
-    YT: {
-      Player: new (
-        el: string | HTMLElement,
-        opts: {
-          videoId: string
-          playerVars?: Record<string, unknown>
-          events?: {
-            onReady?: (e: { target: { seekTo: (t: number, b: boolean) => void; playVideo: () => void } }) => void
-            onStateChange?: (e: { data: number }) => void
-          }
-        }
-      ) => {
-        seekTo: (t: number, b: boolean) => void
-        playVideo: () => void
-        pauseVideo: () => void
-        getCurrentTime: () => number
-        destroy: () => void
-      }
-      PlayerState: { ENDED: number; PLAYING: number; PAUSED: number }
-    }
-    onYouTubeIframeAPIReady?: () => void
-  }
-}
+import { VideoPlayer } from '@/components/player/VideoPlayer'
 
 function WatchContent() {
   const searchParams = useSearchParams()
@@ -37,80 +12,26 @@ function WatchContent() {
   const currentSong = usePlayerStore((s) => s.currentSong)
   const savedTime = usePlayerStore((s) => s.savedTimeForVideo)
   const switchToAudio = usePlayerStore((s) => s.switchToAudio)
-  const playerRef = useRef<InstanceType<typeof window.YT.Player> | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [ytReady, setYtReady] = useState(false)
-
   const audioRef = usePlayerStore((s) => s.audioRef)
   const setMode = usePlayerStore((s) => s.setMode)
-  const setSavedTimeForVideo = usePlayerStore((s) => s.setSavedTimeForVideo)
-  // Read inside the player effect without being a dependency: changing it must not rebuild the player
-  const savedTimeRef = useRef(savedTime)
-  savedTimeRef.current = savedTime
 
-  // Fetch video ID if not in URL
+  // Resolve the video for the current song unless the URL already names one
   const videoQuery = videoIdQuery(currentSong)
   const { data: resolvedId, isLoading: isResolvingVideo } = useQuery({
     ...videoQuery,
     enabled: videoQuery.enabled && !videoIdParam,
   })
-
   const videoId = videoIdParam ?? resolvedId?.videoId
 
-  // Load YouTube IFrame API
+  // Video takes over from audio: silence the audio element while it plays
   useEffect(() => {
-    if (window.YT?.Player) { setYtReady(true); return }
-    window.onYouTubeIframeAPIReady = () => setYtReady(true)
-    if (!document.querySelector('#yt-iframe-api')) {
-      const s = document.createElement('script')
-      s.id = 'yt-iframe-api'
-      s.src = 'https://www.youtube.com/iframe_api'
-      document.head.appendChild(s)
-    }
-  }, [])
-
-  // Initialize player and pause background audio
-  useEffect(() => {
-    if (!ytReady || !videoId || !containerRef.current) return
-
-    // Pause audio playback when video player mounts
-    if (audioRef?.current) {
-      audioRef.current.pause()
-    }
+    if (!videoId) return
+    audioRef?.current?.pause()
     setMode('video')
+  }, [videoId, audioRef, setMode])
 
-    playerRef.current?.destroy()
-
-    playerRef.current = new window.YT.Player(containerRef.current, {
-      videoId,
-      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, fs: 1 },
-      events: {
-        onReady: (e) => {
-          if (savedTimeRef.current > 0) e.target.seekTo(savedTimeRef.current, true)
-          e.target.playVideo()
-        },
-      },
-    })
-
-    return () => {
-      playerRef.current?.destroy()
-      playerRef.current = null
-    }
-  }, [ytReady, videoId, audioRef, setMode])
-
-  const handleSwitchToAudio = () => {
-    if (playerRef.current?.getCurrentTime) {
-      try {
-        const t = playerRef.current.getCurrentTime()
-        if (t > 0) setSavedTimeForVideo(t)
-      } catch {
-        // Ignored
-      }
-    }
-    // Stop the video before audio resumes, otherwise both play at once on this page
-    try { playerRef.current?.pauseVideo() } catch { /* player not ready */ }
-    switchToAudio()
-  }
+  // VideoPlayer keeps the saved position current, so switching back resumes from where the video is
+  const handleSwitchToAudio = () => switchToAudio()
 
   if (!currentSong && !videoIdParam) {
     return (
@@ -126,8 +47,8 @@ function WatchContent() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 854 }}>
         {currentSong && (
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>{currentSong.title}</div>
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{currentSong.artist}</div>
+            <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>{currentSong.title}</div>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>{currentSong.artist}</div>
           </div>
         )}
         <button
@@ -138,7 +59,7 @@ function WatchContent() {
             color: 'var(--text-primary)',
             borderRadius: 20,
             padding: '6px 16px',
-            fontSize: 13,
+            fontSize: '0.8125rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -152,11 +73,11 @@ function WatchContent() {
       {/* YouTube player */}
       <div style={{ width: '100%', maxWidth: 854, aspectRatio: '16/9', background: '#000', borderRadius: 8, overflow: 'hidden' }}>
         {videoId ? (
-          <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+          <VideoPlayer key={videoId} videoId={videoId} startAt={savedTime} />
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-tertiary)', flexDirection: 'column', gap: 8 }}>
             <div>{isResolvingVideo ? 'Searching for video…' : 'Video not available for this track'}</div>
-            <div style={{ fontSize: 12 }}>You can switch back to audio playback above</div>
+            <div style={{ fontSize: '0.75rem' }}>You can switch back to audio playback above</div>
           </div>
         )}
       </div>

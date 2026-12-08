@@ -13,6 +13,8 @@ export interface OfflineSongRecord {
   album?: string
   duration: number
   image?: string
+  /** Cover art saved with the audio (data: URL) so downloads still show artwork offline. */
+  imageData?: string
   language?: string
   year?: string
   downloadUrl?: string
@@ -86,6 +88,42 @@ function commit(tx: IDBTransaction): Promise<void> {
   })
 }
 
+const MAX_ARTWORK_BYTES = 400 * 1024
+
+/** Best effort: a missing or oversized cover must never fail the audio download. */
+async function fetchArtworkDataUrl(url: string): Promise<string | undefined> {
+  if (!url) return undefined
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return undefined
+    const blob = await res.blob()
+    if (blob.size === 0 || blob.size > MAX_ARTWORK_BYTES || !blob.type.startsWith('image/')) return undefined
+    return await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined)
+      reader.onerror = () => resolve(undefined)
+      reader.readAsDataURL(blob)
+    })
+  } catch {
+    return undefined
+  }
+}
+
+/** The song as the player should see it: offline artwork wins over the CDN URL, which is unreachable offline. */
+export function recordToSong(record: OfflineSongRecord): Song {
+  return {
+    id: record.id,
+    title: record.title,
+    artist: record.artist,
+    album: record.album || '',
+    duration: record.duration,
+    image: record.imageData || record.image || '',
+    downloadUrl: record.downloadUrl || '',
+    language: record.language || '',
+    year: record.year,
+  }
+}
+
 export async function saveOfflineSong(song: Song): Promise<void> {
   const quality = readStoredAudioQuality()
 
@@ -100,7 +138,7 @@ export async function saveOfflineSong(song: Song): Promise<void> {
     throw new Error(`Failed to download audio data: HTTP ${response.status}`)
   }
 
-  const blob = await response.blob()
+  const [blob, imageData] = await Promise.all([response.blob(), fetchArtworkDataUrl(song.image)])
   const fileSize = blob.size
 
   const record: OfflineSongRecord = {
@@ -110,6 +148,7 @@ export async function saveOfflineSong(song: Song): Promise<void> {
     album: song.album,
     duration: song.duration,
     image: song.image,
+    imageData,
     language: song.language,
     year: song.year,
     downloadUrl: song.downloadUrl,

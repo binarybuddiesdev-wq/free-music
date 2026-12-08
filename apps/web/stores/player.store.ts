@@ -115,10 +115,19 @@ export const usePlayerStore = create<PlayerState>()(
       },
 
       pause: () => {
-        get().audioRef?.current?.pause()
-        // Video mode plays in an iframe this store cannot pause: leaving it is what stops the video
-        // (sleep timer, media keys). The audio element is already paused, so "paused" stays consistent.
-        set({ isPlaying: false, ...(get().mode === 'video' ? { mode: 'audio' as const } : {}) })
+        const { audioRef, mode, savedTimeForVideo } = get()
+        const el = audioRef?.current
+        el?.pause()
+        if (mode !== 'video') {
+          set({ isPlaying: false })
+          return
+        }
+        // Leaving video mode is what stops the embedded video (sleep timer, media keys). The audio
+        // element takes over, paused, at the position the video reached.
+        if (el && savedTimeForVideo > 0) {
+          try { el.currentTime = savedTimeForVideo } catch { /* source not ready */ }
+        }
+        set({ isPlaying: false, mode: 'audio', savedTimeForVideo: 0, progress: savedTimeForVideo || get().progress })
       },
 
       seek: (seconds) => {

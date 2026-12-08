@@ -53,7 +53,7 @@ export function ToastContainer() {
             color: 'var(--text-primary)',
             padding: '10px 20px',
             borderRadius: 24,
-            fontSize: 13,
+            fontSize: '0.8125rem',
             boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
           }}
         >

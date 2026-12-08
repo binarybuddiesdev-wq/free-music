@@ -71,7 +71,7 @@ export default function ArtistDetailPage() {
           display: 'flex',
           alignItems: 'center',
           gap: 6,
-          fontSize: 13,
+          fontSize: '0.8125rem',
         }}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
@@ -91,7 +91,7 @@ export default function ArtistDetailPage() {
         </div>
       ) : isError || !artist ? (
         <div style={{ textAlign: 'center', marginTop: 60, color: 'var(--text-secondary)' }}>
-          <div style={{ fontSize: 18, marginBottom: 12 }}>Artist not found or failed to load.</div>
+          <div style={{ fontSize: '1.125rem', marginBottom: 12 }}>Artist not found or failed to load.</div>
           <button
             onClick={() => refetch()}
             style={{
@@ -100,7 +100,7 @@ export default function ArtistDetailPage() {
               border: '1px solid var(--border)',
               borderRadius: 20,
               padding: '8px 24px',
-              fontSize: 13,
+              fontSize: '0.8125rem',
               cursor: 'pointer',
             }}
           >
@@ -133,14 +133,14 @@ export default function ArtistDetailPage() {
             </div>
 
             <div style={{ flex: 1, minWidth: 260 }}>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
                 {artist.role || 'Artist'}
               </div>
-              <h1 style={{ fontSize: 36, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
+              <h1 style={{ fontSize: '2.25rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
                 {artist.name}
               </h1>
               {artist.subscriberCount && (
-                <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 20 }}>
+                <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: 20 }}>
                   {formatSubscribers(artist.subscriberCount)}
                 </div>
               )}
@@ -155,7 +155,7 @@ export default function ArtistDetailPage() {
                     border: 'none',
                     borderRadius: 24,
                     padding: '10px 24px',
-                    fontSize: 14,
+                    fontSize: '0.875rem',
                     fontWeight: 600,
                     cursor: 'pointer',
                     display: 'flex',
@@ -178,7 +178,7 @@ export default function ArtistDetailPage() {
                     border: '1px solid var(--border)',
                     borderRadius: 24,
                     padding: '10px 20px',
-                    fontSize: 14,
+                    fontSize: '0.875rem',
                     fontWeight: 600,
                     cursor: 'pointer',
                     display: 'flex',
@@ -198,7 +198,7 @@ export default function ArtistDetailPage() {
           {/* Top Songs */}
           {songs.length > 0 && (
             <div style={{ marginBottom: 40 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
                 Top Songs
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -232,7 +232,7 @@ export default function ArtistDetailPage() {
                         if (!isCurrent) e.currentTarget.style.background = 'transparent'
                       }}
                     >
-                      <div style={{ width: 24, textAlign: 'center', fontSize: 13, color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontWeight: isCurrent ? 700 : 400 }}>
+                      <div style={{ width: 24, textAlign: 'center', fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontWeight: isCurrent ? 700 : 400 }}>
                         {isCurrent && isPlaying ? (
                           <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16">
                             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
@@ -247,15 +247,15 @@ export default function ArtistDetailPage() {
                       </div>
 
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#ff0000' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontSize: '0.875rem', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#ff0000' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {song.title}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
                           {song.album || song.artist}
                         </div>
                       </div>
 
-                      <span style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                         {formatDuration(song.duration)}
                       </span>
                     </div>
@@ -268,7 +268,7 @@ export default function ArtistDetailPage() {
           {/* Albums */}
           {albums.length > 0 && (
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
                 Albums & Singles
               </h2>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>

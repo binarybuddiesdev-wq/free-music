@@ -175,3 +175,23 @@ test('playElement: a rejected play() resets the UI, but an AbortError (supersede
   assert.equal(usePlayerStore.getState().isPlaying, false)
   assert.equal(usePlayerStore.getState().isLoading, false)
 })
+
+test('player store: pausing in video mode hands the audio element the video position', () => {
+  const audio = fakeAudio()
+  usePlayerStore.setState({ mode: 'video', isPlaying: true, savedTimeForVideo: 73, audioRef: { current: audio } })
+  usePlayerStore.getState().pause()
+  const state = usePlayerStore.getState()
+  assert.equal(audio.currentTime, 73)
+  assert.equal(state.progress, 73)
+  assert.equal(state.savedTimeForVideo, 0)
+  assert.equal(state.mode, 'audio')
+})
+
+test('player store: switching back to audio resumes at the video position and plays', () => {
+  const audio = fakeAudio()
+  usePlayerStore.setState({ mode: 'video', savedTimeForVideo: 41, audioRef: { current: audio } })
+  usePlayerStore.getState().switchToAudio()
+  assert.equal(audio.currentTime, 41)
+  assert.equal(audio.plays, 1)
+  assert.equal(usePlayerStore.getState().mode, 'audio')
+})

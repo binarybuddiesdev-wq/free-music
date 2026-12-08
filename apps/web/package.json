@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "node --import ./test/register.mjs --test \"lib/*.test.mjs\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:offline": "playwright test --config ../../playwright.offline.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

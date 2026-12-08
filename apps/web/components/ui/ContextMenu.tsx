@@ -97,7 +97,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
           overflow: 'hidden',
         }}
       >
-        <div style={{ padding: '10px 14px 6px', fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8 }}>
+        <div style={{ padding: '10px 14px 6px', fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: .8 }}>
           Save to playlist
         </div>
 
@@ -112,7 +112,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
           >
             <svg viewBox="0 0 24 24" fill="var(--text-secondary)" width="16" height="16"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.name}</span>
-            <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{pl.songs.length}</span>
+            <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{pl.songs.length}</span>
           </button>
         ))}
 
@@ -133,13 +133,13 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
                 borderRadius: 4,
                 padding: '6px 8px',
                 color: 'var(--text-primary)',
-                fontSize: 13,
+                fontSize: '0.8125rem',
                 outline: 'none',
               }}
             />
             <button
               onClick={handleSaveToNew}
-              style={{ background: '#ff0000', border: 'none', borderRadius: 4, padding: '6px 10px', color: '#fff', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}
+              style={{ background: '#ff0000', border: 'none', borderRadius: 4, padding: '6px 10px', color: '#fff', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
             >
               OK
             </button>
@@ -277,7 +277,7 @@ const menuItemStyle: React.CSSProperties = {
   border: 'none',
   padding: '9px 14px',
   color: 'var(--text-primary)',
-  fontSize: 13,
+  fontSize: '0.8125rem',
   cursor: 'pointer',
   transition: 'background .1s',
 }
