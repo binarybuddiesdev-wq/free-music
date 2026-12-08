@@ -123,8 +123,11 @@ function PlaylistContent() {
 
   const playlist = playlists[playlistId]
 
-  const [editingName, setEditingName] = useState(false)
-  const [editName, setEditName] = useState(playlist?.name ?? '')
+  // The draft is tied to the playlist it was started on, so navigating to another playlist never
+  // shows (or saves) a stale name, and it always starts from the name currently displayed
+  const [renameDraft, setRenameDraft] = useState<{ id: string; name: string } | null>(null)
+  const editingName = renameDraft?.id === playlistId
+  const editName = editingName ? renameDraft.name : ''
   const [ctx, setCtx] = useState<{ x: number; y: number; song: Song } | null>(null)
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -146,10 +149,9 @@ function PlaylistContent() {
 
   const handleSaveName = () => {
     if (!playlist) return
-    if (editName.trim() && editName !== playlist.name) {
-      updatePlaylistName(playlistId, editName.trim())
-    }
-    setEditingName(false)
+    const trimmed = editName.trim()
+    if (trimmed && trimmed !== playlist.name) updatePlaylistName(playlistId, trimmed)
+    setRenameDraft(null)
   }
 
   const { data: publicData, isLoading: publicLoading } = useQuery({
@@ -295,9 +297,12 @@ function PlaylistContent() {
             <input
               autoFocus
               value={editName}
-              onChange={(e) => setEditName(e.target.value)}
+              onChange={(e) => setRenameDraft({ id: playlistId, name: e.target.value })}
               onBlur={handleSaveName}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleSaveName() }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveName()
+                else if (e.key === 'Escape') setRenameDraft(null)
+              }}
               style={{
                 background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 4,
                 padding: '8px 12px', color: 'var(--text-primary)', fontSize: 22, fontWeight: 700, width: '100%', outline: 'none',
@@ -305,7 +310,7 @@ function PlaylistContent() {
             />
           ) : (
             <h1
-              onDoubleClick={() => setEditingName(true)}
+              onDoubleClick={() => setRenameDraft({ id: playlistId, name: playlist.name })}
               style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', cursor: 'text', letterSpacing: '-.2px', marginBottom: 8 }}
             >
               {playlist.name}

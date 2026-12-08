@@ -149,16 +149,27 @@ export function QueueDrawer() {
     setMounted(true)
   }, [])
 
+  // Escape closes the drawer, like every other transient panel in the app
+  useEffect(() => {
+    if (!queueOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setQueueOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [queueOpen, setQueueOpen])
+
   if (!mounted || !queueOpen) return null
 
   return (
-    <div
+    <aside
+      aria-label="Up next queue"
       className="fade-in"
       style={{
         position: 'fixed',
         top: 56,
         right: 0,
-        bottom: 67,
+        bottom: 'var(--player-inset)',
         width: 420,
         maxWidth: '100vw',
         zIndex: 36,
@@ -286,6 +297,6 @@ export function QueueDrawer() {
           onClose={() => setCtx(null)}
         />
       )}
-    </div>
+    </aside>
   )
 }

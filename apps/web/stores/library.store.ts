@@ -42,7 +42,8 @@ export const useLibraryStore = create<LibraryState>()(
         }),
 
       createPlaylist: (name) => {
-        const id = `playlist-${Date.now()}`
+        // randomUUID: Date.now() alone collides when two playlists are created within one millisecond
+        const id = `playlist-${crypto.randomUUID()}`
         set((s) => ({
           playlists: {
             ...s.playlists,

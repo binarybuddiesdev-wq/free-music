@@ -58,26 +58,6 @@ test('formatBytes accurately formats binary byte quantities', async () => {
   assert.equal(formatBytes(1073741824 * 1.5), '1.5 GB')
 })
 
-// 3. Test queue append unique songs logic
-test('appendSongs logic preserves existing queue and appends only novel songs', () => {
-  const existingQueue = [
-    { id: '1', title: 'Song 1', artist: 'Artist A' },
-    { id: '2', title: 'Song 2', artist: 'Artist B' },
-  ]
-  const incomingRecommendations = [
-    { id: '2', title: 'Song 2 (Duplicate)', artist: 'Artist B' },
-    { id: '3', title: 'Song 3', artist: 'Artist C' },
-    { id: '4', title: 'Song 4', artist: 'Artist D' },
-  ]
-
-  const existingIds = new Set(existingQueue.map((s) => s.id))
-  const unique = incomingRecommendations.filter((s) => !existingIds.has(s.id))
-  const updatedQueue = [...existingQueue, ...unique]
-
-  assert.equal(updatedQueue.length, 4)
-  assert.deepEqual(updatedQueue.map((s) => s.id), ['1', '2', '3', '4'])
-})
-
 // 4. Test fisherYates shuffle algorithm
 test('fisherYates returns a valid permutation of the original array without loss', async () => {
   const { fisherYates } = await import('./utils.ts')
@@ -95,36 +75,3 @@ test('clamp constrains numbers within min and max boundaries', async () => {
   assert.equal(clamp(-10, 0, 100), 0)
   assert.equal(clamp(150, 0, 100), 100)
 })
-
-// 6. Test lyrics offset calculation
-test('lyrics timing offset accurately adjusts active karaoke progress', () => {
-  const calculateLyricsProgress = (progress, offset) => Math.max(0, Number((progress + offset).toFixed(3)))
-
-  assert.equal(calculateLyricsProgress(10.5, 0), 10.5)
-  assert.equal(calculateLyricsProgress(10.5, 0.5), 11.0)
-  assert.equal(calculateLyricsProgress(10.5, -0.5), 10.0)
-  assert.equal(calculateLyricsProgress(0.2, -0.5), 0) // Never negative
-})
-
-// 7. Test song radio queue composition
-test('createRadioQueue places seed song first and removes duplicates from recommendations', () => {
-  const createRadioQueue = (seed, recommendations) => {
-    const rest = recommendations.filter((s) => s.id !== seed.id)
-    return [seed, ...rest]
-  }
-
-  const seed = { id: 'seed-1', title: 'Seed Track' }
-  const recs = [
-    { id: 'seed-1', title: 'Duplicate Seed' },
-    { id: 'rec-2', title: 'Rec 2' },
-    { id: 'rec-3', title: 'Rec 3' },
-  ]
-
-  const radioQueue = createRadioQueue(seed, recs)
-  assert.equal(radioQueue.length, 3)
-  assert.equal(radioQueue[0].id, 'seed-1')
-  assert.equal(radioQueue[1].id, 'rec-2')
-  assert.equal(radioQueue[2].id, 'rec-3')
-})
-
-

@@ -9,6 +9,8 @@ import { useSettingsStore } from '@/stores/settings.store'
 import { usePlayerStore } from '@/stores/player.store'
 import type { Song } from '@/types/music'
 import { formatDuration } from '@/lib/utils'
+import { fetchJson } from '@/lib/fetch-json'
+import { searchUrl } from '@/lib/api-urls'
 import { showToast } from '@/components/ui/Toast'
 import {
   getRecentSearches,
@@ -113,8 +115,7 @@ export function Header() {
     queryKey: ['search-suggestions', debouncedQuery, language],
     queryFn: async ({ signal }) => {
       if (!debouncedQuery) return { songs: [] }
-      const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}&lang=${language}&suggest=1`, { signal })
-      return res.json()
+      return fetchJson<{ songs: Song[] }>(searchUrl({ q: debouncedQuery, lang: language, suggest: true }), { signal })
     },
     enabled: isOpen && debouncedQuery.length >= 2,
     staleTime: 60 * 1000,
@@ -203,6 +204,7 @@ export function Header() {
           onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           title="Menu"
+          aria-label="Toggle navigation menu"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
             <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
@@ -227,6 +229,7 @@ export function Header() {
         <button
           className="hd-navbtn"
           onClick={() => router.back()}
+          aria-label="Go back"
           style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 0, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
           onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
@@ -236,6 +239,7 @@ export function Header() {
         <button
           className="hd-navbtn"
           onClick={() => router.forward()}
+          aria-label="Go forward"
           style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 0, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
           onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
@@ -245,12 +249,14 @@ export function Header() {
 
         {/* Search */}
         <div ref={containerRef} style={{ flex: 1, position: 'relative' }}>
-          <form onSubmit={(e) => { e.preventDefault(); submit(); }} action="javascript:void(0);">
+          {/* A real GET action keeps search working if Enter is pressed before React hydrates */}
+          <form action="/search" method="get" onSubmit={(e) => { e.preventDefault(); submit() }}>
             <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', display: 'flex', pointerEvents: 'none' }}>
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" /></svg>
             </span>
             <input
               type="search"
+              name="q"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)

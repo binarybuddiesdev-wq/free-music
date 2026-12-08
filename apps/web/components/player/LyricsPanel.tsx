@@ -5,9 +5,17 @@ import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { showToast } from '@/components/ui/Toast'
 import { findActiveLine } from '@/lib/lyrics-sync'
+import { fetchJson } from '@/lib/fetch-json'
+import { lyricsUrl } from '@/lib/api-urls'
 import type { LyricLine } from '@/types/music'
 
 const EMPTY_LINES: LyricLine[] = []
+
+interface LyricsData {
+  lines: LyricLine[]
+  plain: string
+  synced: boolean
+}
 
 export function LyricsPanel() {
   const currentSong = usePlayerStore((s) => s.currentSong)
@@ -21,16 +29,11 @@ export function LyricsPanel() {
     queryKey: ['lyrics', currentSong?.id],
     queryFn: async () => {
       if (!currentSong) return null
-      const params = new URLSearchParams({
-        title: currentSong.title,
-        artist: currentSong.artist,
-        duration: String(currentSong.duration),
-      })
-      const res = await fetch(`/api/lyrics?${params}`)
-      const json = await res.json()
-      return json.lyrics as { lines: LyricLine[]; plain: string; synced: boolean } | null
+      const json = await fetchJson<{ lyrics: LyricsData | null }>(lyricsUrl(currentSong))
+      return json.lyrics
     },
     enabled: !!currentSong,
+    // Lyrics never change, so cache successes for good; failures reject and are retried
     staleTime: Infinity,
   })
 
@@ -101,10 +104,10 @@ export function LyricsPanel() {
   }
 
   const handleNudge = (delta: number) => {
-    const nextOffset = Math.round((lyricsOffset + delta) * 10) / 10
-    setLyricsOffset(nextOffset)
-    const sign = nextOffset > 0 ? '+' : ''
-    showToast(`Lyrics sync: ${sign}${nextOffset}s`)
+    setLyricsOffset(lyricsOffset + delta)
+    // Report what the store actually kept: it clamps to ±MAX_LYRICS_OFFSET
+    const applied = useSettingsStore.getState().lyricsOffset
+    showToast(`Lyrics sync: ${applied > 0 ? '+' : ''}${applied}s`)
   }
 
   const handleReset = () => {

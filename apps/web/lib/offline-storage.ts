@@ -1,5 +1,5 @@
 import type { Song } from '@/types/music'
-import { getAudioQualityUrl, formatBytes } from './utils'
+import { getAudioQualityUrl, formatBytes, type AudioQuality } from './utils'
 export { formatBytes }
 
 const DB_NAME = 'free_music_db'
@@ -63,15 +63,31 @@ function notifyUpdated() {
   }
 }
 
-export async function saveOfflineSong(song: Song): Promise<void> {
-  let quality: any = 'high'
+const AUDIO_QUALITIES: readonly AudioQuality[] = ['low', 'normal', 'high']
+
+/** The user's chosen bitrate, read straight from persisted settings (the store is client-only and may not be hydrated). */
+function readStoredAudioQuality(): AudioQuality {
   try {
     const raw = typeof window !== 'undefined' ? localStorage.getItem('ytm-settings') : null
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed?.state?.audioQuality) quality = parsed.state.audioQuality
-    }
-  } catch {}
+    const stored: unknown = raw ? JSON.parse(raw)?.state?.audioQuality : undefined
+    if (AUDIO_QUALITIES.includes(stored as AudioQuality)) return stored as AudioQuality
+  } catch {
+    // Corrupt settings JSON: fall back to the default
+  }
+  return 'high'
+}
+
+/** Resolves once the transaction has COMMITTED (a request's onsuccess can still be followed by an abort). */
+function commit(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'))
+  })
+}
+
+export async function saveOfflineSong(song: Song): Promise<void> {
+  const quality = readStoredAudioQuality()
 
   const audioUrl = getAudioQualityUrl(song.downloadUrl, quality)
 
@@ -103,35 +119,20 @@ export async function saveOfflineSong(song: Song): Promise<void> {
   }
 
   const db = await openDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite')
-    const store = tx.objectStore(STORE_NAME)
-    store.put(record)
-
-    // Resolve on commit, not on the request: a full disk raises QuotaExceededError at commit time,
-    // after put() has already "succeeded"
-    tx.oncomplete = () => {
-      notifyUpdated()
-      resolve()
-    }
-    tx.onerror = () => reject(tx.error)
-    tx.onabort = () => reject(tx.error ?? new Error('Saving the download was aborted'))
-  })
+  const tx = db.transaction(STORE_NAME, 'readwrite')
+  tx.objectStore(STORE_NAME).put(record)
+  // Wait for the commit, not the request: a full disk raises QuotaExceededError at commit time,
+  // after put() has already "succeeded"
+  await commit(tx)
+  notifyUpdated()
 }
 
 export async function removeOfflineSong(id: string): Promise<void> {
   const db = await openDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite')
-    const store = tx.objectStore(STORE_NAME)
-    const req = store.delete(id)
-
-    req.onsuccess = () => {
-      notifyUpdated()
-      resolve()
-    }
-    req.onerror = () => reject(req.error)
-  })
+  const tx = db.transaction(STORE_NAME, 'readwrite')
+  tx.objectStore(STORE_NAME).delete(id)
+  await commit(tx)
+  notifyUpdated()
 }
 
 export async function getOfflineSong(id: string): Promise<OfflineSongRecord | null> {
@@ -199,17 +200,10 @@ export async function getAllOfflineSongs(): Promise<OfflineSongRecord[]> {
 
 export async function clearAllOfflineSongs(): Promise<void> {
   const db = await openDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite')
-    const store = tx.objectStore(STORE_NAME)
-    const req = store.clear()
-
-    req.onsuccess = () => {
-      notifyUpdated()
-      resolve()
-    }
-    req.onerror = () => reject(req.error)
-  })
+  const tx = db.transaction(STORE_NAME, 'readwrite')
+  tx.objectStore(STORE_NAME).clear()
+  await commit(tx)
+  notifyUpdated()
 }
 
 /** Pass the list you already loaded to avoid reading every record a second time. */

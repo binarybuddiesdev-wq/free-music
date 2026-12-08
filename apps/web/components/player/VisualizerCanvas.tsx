@@ -8,100 +8,82 @@ interface VisualizerCanvasProps {
   height?: number
 }
 
+const CANVAS_WIDTH = 360
+const BAR_GAP = 3
+const IDLE_BAR_HEIGHT = 2
+/** Below this distance from its target a bar counts as settled. */
+const SETTLED_EPSILON = 0.5
+const EASING = 0.25
+
 export function VisualizerCanvas({ isPlaying, barCount = 32, height = 48 }: VisualizerCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const animIdRef = useRef<number | null>(null)
-  const smoothedHeightsRef = useRef<number[]>(new Array(barCount).fill(2))
+  // Survives play/pause re-runs of the effect so bars ease down to the idle line instead of snapping
+  const smoothedRef = useRef<number[]>([])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
 
-    let isMounted = true
-    const smoothed = smoothedHeightsRef.current
+    const width = canvas.width
+    const h = canvas.height
+    const barWidth = Math.max(2, (width - (barCount - 1) * BAR_GAP) / barCount)
+    if (smoothedRef.current.length !== barCount) smoothedRef.current = new Array<number>(barCount).fill(IDLE_BAR_HEIGHT)
+    const smoothed = smoothedRef.current
+    let freqData: Uint8Array<ArrayBuffer> | null = null
+    let frameId: number | null = null
+
+    // One gradient for the whole canvas instead of one per bar per frame
+    const gradient = ctx.createLinearGradient(0, 0, 0, h)
+    gradient.addColorStop(0, '#ff4e45')
+    gradient.addColorStop(1, '#ff0000')
+
+    const targetFor = (i: number, time: number): number => {
+      if (!isPlaying) return IDLE_BAR_HEIGHT
+      if (freqData && freqData.length > 0) {
+        // Sample the frequency bins along a log-ish spectrum
+        const bin = Math.min(freqData.length - 1, Math.floor(Math.pow(i / barCount, 1.2) * (freqData.length * 0.75)))
+        return Math.max(3, ((freqData[bin] || 0) / 255) * (h - 4))
+      }
+      // Simulated harmonic rhythm when no analyser is available
+      const combined = (Math.sin(time * 0.004 + i * 0.35) + Math.cos(time * 0.007 + i * 0.2) + 2) / 4
+      return Math.max(3, combined * (h - 6))
+    }
 
     const render = (time: number) => {
-      if (!isMounted) return
-
-      const width = canvas.width
-      const h = canvas.height
-      ctx.clearRect(0, 0, width, h)
-
-      const analyser = getAudioAnalyser()
-      let freqData: Uint8Array | null = null
-
-      if (analyser && isPlaying) {
-        try {
-          const bufferLength = analyser.frequencyBinCount
-          const data = new Uint8Array(bufferLength)
-          analyser.getByteFrequencyData(data)
-          freqData = data
-        } catch {
-          freqData = null
+      const analyser = isPlaying ? getAudioAnalyser() : null
+      if (analyser) {
+        if (!freqData || freqData.length !== analyser.frequencyBinCount) {
+          freqData = new Uint8Array(analyser.frequencyBinCount)
         }
+        analyser.getByteFrequencyData(freqData)
+      } else {
+        freqData = null
       }
 
-      const totalBars = barCount
-      const gap = 3
-      const barWidth = Math.max(2, (width - (totalBars - 1) * gap) / totalBars)
+      ctx.clearRect(0, 0, width, h)
+      ctx.fillStyle = gradient
+      let settled = true
+      for (let i = 0; i < barCount; i++) {
+        const target = targetFor(i, time)
+        smoothed[i] += (target - smoothed[i]) * EASING
+        if (Math.abs(target - smoothed[i]) > SETTLED_EPSILON) settled = false
 
-      for (let i = 0; i < totalBars; i++) {
-        let targetHeight = 2
-
-        if (isPlaying) {
-          if (freqData && freqData.length > 0) {
-            // Sample frequency bin across log spectrum
-            const binIndex = Math.min(
-              freqData.length - 1,
-              Math.floor(Math.pow(i / totalBars, 1.2) * (freqData.length * 0.75))
-            )
-            const rawVal = freqData[binIndex] || 0
-            targetHeight = Math.max(3, (rawVal / 255) * (h - 4))
-          } else {
-            // Simulated harmonic rhythm when analyser is unavailable
-            const wave1 = Math.sin(time * 0.004 + i * 0.35)
-            const wave2 = Math.cos(time * 0.007 + i * 0.2)
-            const combined = (wave1 + wave2 + 2) / 4
-            targetHeight = Math.max(3, combined * (h - 6))
-          }
-        } else {
-          // Idle flat line when paused
-          targetHeight = 2
-        }
-
-        // Smooth easing towards target
-        smoothed[i] += (targetHeight - smoothed[i]) * 0.25
-        const barH = smoothed[i]
-        const x = i * (barWidth + gap)
-        const y = h - barH
-
-        // Modern red glowing gradient matching YouTube Music
-        const gradient = ctx.createLinearGradient(0, y, 0, h)
-        gradient.addColorStop(0, '#ff4e45')
-        gradient.addColorStop(1, '#ff0000')
-
-        ctx.fillStyle = gradient
+        const x = i * (barWidth + BAR_GAP)
         ctx.beginPath()
-        if (ctx.roundRect) {
-          ctx.roundRect(x, y, barWidth, barH, [2, 2, 0, 0])
-        } else {
-          ctx.rect(x, y, barWidth, barH)
-        }
+        if (ctx.roundRect) ctx.roundRect(x, h - smoothed[i], barWidth, smoothed[i], [2, 2, 0, 0])
+        else ctx.rect(x, h - smoothed[i], barWidth, smoothed[i])
         ctx.fill()
       }
 
-      animIdRef.current = requestAnimationFrame(render)
+      // Paused and fully eased down to the idle line: nothing changes any more, so stop drawing
+      // frames (zero CPU while paused). Effect re-runs when playback resumes.
+      frameId = !isPlaying && settled ? null : requestAnimationFrame(render)
     }
 
-    animIdRef.current = requestAnimationFrame(render)
-
+    frameId = requestAnimationFrame(render)
     return () => {
-      isMounted = false
-      if (animIdRef.current) {
-        cancelAnimationFrame(animIdRef.current)
-      }
+      if (frameId !== null) cancelAnimationFrame(frameId)
     }
   }, [isPlaying, barCount, height])
 
@@ -109,9 +91,10 @@ export function VisualizerCanvas({ isPlaying, barCount = 32, height = 48 }: Visu
     <div style={{ width: '100%', height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <canvas
         ref={canvasRef}
-        width={360}
+        width={CANVAS_WIDTH}
         height={height}
-        style={{ width: '100%', maxWidth: 360, height, display: 'block' }}
+        aria-hidden
+        style={{ width: '100%', maxWidth: CANVAS_WIDTH, height, display: 'block' }}
       />
     </div>
   )

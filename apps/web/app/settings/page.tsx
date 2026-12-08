@@ -4,6 +4,7 @@ import { useSettingsStore, EQ_PRESETS, type Theme, type AudioQuality, type EQPre
 import { usePlayerStore } from '@/stores/player.store'
 import { useLibraryStore } from '@/stores/library.store'
 import { showToast } from '@/components/ui/Toast'
+import { parseLibraryBackup, BackupError, MAX_BACKUP_BYTES } from '@/lib/library-backup'
 
 const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 
@@ -306,7 +307,8 @@ function DataActions() {
       a.href = url
       a.download = `music-backup-${new Date().toISOString().slice(0, 10)}.json`
       a.click()
-      URL.revokeObjectURL(url)
+      // Revoking synchronously can cancel the download in some browsers
+      setTimeout(() => URL.revokeObjectURL(url), 0)
       showToast('Library exported successfully!')
     } catch {
       showToast('Failed to export library')
@@ -315,54 +317,20 @@ function DataActions() {
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const importFile = (file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target?.result as string)
-        if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-          throw new Error('Invalid JSON structure')
-        }
-
-        const validPlaylists: Record<string, any> = {}
-        if (data.playlists && typeof data.playlists === 'object' && !Array.isArray(data.playlists)) {
-          for (const [key, pl] of Object.entries(data.playlists)) {
-            if (pl && typeof pl === 'object' && Array.isArray((pl as any).songs)) {
-              validPlaylists[key] = pl
-            }
-          }
-        }
-
-        const validLikedSongs: Record<string, any> = {}
-        if (data.likedSongs && typeof data.likedSongs === 'object' && !Array.isArray(data.likedSongs)) {
-          for (const [key, song] of Object.entries(data.likedSongs)) {
-            if (song && typeof song === 'object' && (song as any).id) {
-              validLikedSongs[key] = song
-            }
-          }
-        }
-
-        const validHistory = Array.isArray(data.history)
-          ? data.history.filter((s: any) => s && typeof s === 'object' && s.id)
-          : []
-
-        useLibraryStore.setState({
-          playlists: validPlaylists,
-          history: validHistory,
-          likedSongs: validLikedSongs,
-        })
-        const plCount = Object.keys(validPlaylists).length
-        const likedCount = Object.keys(validLikedSongs).length
-        showToast(`Library imported (${plCount} playlists, ${likedCount} liked songs)`)
-      } catch {
-        showToast('Invalid backup file format')
-      } finally {
-        if (fileInputRef.current) {
-          fileInputRef.current.value = ''
-        }
-      }
+  const importFile = async (file: File) => {
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError('File is too large to be a backup')
+      // Validate EVERYTHING before touching the store: a bad file must never overwrite the library
+      const backup = parseLibraryBackup(JSON.parse(await file.text()))
+      useLibraryStore.setState(backup)
+      showToast(
+        `Library imported (${Object.keys(backup.playlists).length} playlists, ${Object.keys(backup.likedSongs).length} liked songs)`
+      )
+    } catch (err) {
+      showToast(err instanceof BackupError ? `Invalid backup: ${err.message}` : 'Invalid backup file format')
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
     }
-    reader.readAsText(file)
   }
 
   const clearData = () => {

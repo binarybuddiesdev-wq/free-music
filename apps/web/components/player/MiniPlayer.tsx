@@ -170,7 +170,9 @@ function MiniProgressBar() {
     isDraggingRef.current = true
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
-    } catch {}
+    } catch {
+      // Pointer already released or unsupported: dragging still works without capture
+    }
     seekFromClientX(e.clientX)
   }
 
@@ -184,7 +186,9 @@ function MiniProgressBar() {
       isDraggingRef.current = false
       try {
         e.currentTarget.releasePointerCapture(e.pointerId)
-      } catch {}
+      } catch {
+        // Capture was never taken or is already gone
+      }
     }
   }
 
@@ -200,8 +204,12 @@ function MiniProgressBar() {
       tabIndex={0}
       onKeyDown={(e) => {
         if (!duration) return
-        if (e.key === 'ArrowRight') seek(Math.min(duration, progress + 5))
-        if (e.key === 'ArrowLeft') seek(Math.max(0, progress - 5))
+        const step = e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0
+        if (step === 0) return
+        // Handled here: stop the global shortcut from seeking a second time and the page from scrolling
+        e.preventDefault()
+        e.stopPropagation()
+        seek(Math.min(duration, Math.max(0, progress + step)))
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

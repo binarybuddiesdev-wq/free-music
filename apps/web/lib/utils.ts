@@ -47,8 +47,12 @@ export function truncate(str: string, len: number): string {
   return str.length > len ? str.slice(0, len) + '…' : str
 }
 
-/** Role/tabIndex helper so divs with onClick respond to Enter/Space like native buttons. */
+/**
+ * Role/tabIndex helper so divs with onClick respond to Enter/Space like native buttons.
+ * Ignores keys bubbling up from nested controls (play, like, remove…): those handle their own activation.
+ */
 export function onEnterSpace(e: React.KeyboardEvent, fn: () => void) {
+  if (e.target !== e.currentTarget) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     fn()

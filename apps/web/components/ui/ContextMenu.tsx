@@ -6,6 +6,9 @@ import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { saveOfflineSong, removeOfflineSong, isSongDownloaded } from '@/lib/offline-storage'
 import { showToast } from '@/components/ui/Toast'
+import { fetchJson } from '@/lib/fetch-json'
+import { recommendationsUrl } from '@/lib/api-urls'
+import { buildRadioQueue } from '@/lib/radio'
 import type { Song } from '@/types/music'
 
 interface ContextMenuProps {
@@ -77,6 +80,8 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
       <div
         ref={ref}
         className="fade-in"
+        role="menu"
+        aria-label="Song options"
         onKeyDown={handleMenuKeyDown}
         style={{
           position: 'fixed',
@@ -99,6 +104,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
         {plList.map((pl) => (
           <button
             key={pl.id}
+            role="menuitem"
             onClick={() => { addToPlaylist(pl.id, song); onClose() }}
             style={menuItemStyle}
             onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
@@ -140,6 +146,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
           </div>
         ) : (
           <button
+            role="menuitem"
             onClick={() => setCreatingNew(true)}
             style={menuItemStyle}
             onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
@@ -157,6 +164,8 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
     <div
       ref={ref}
       className="fade-in"
+      role="menu"
+      aria-label="Song options"
       onKeyDown={handleMenuKeyDown}
       style={{
         position: 'fixed',
@@ -192,13 +201,8 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
           onClose()
           showToast(`Starting radio for "${song.title}"…`)
           try {
-            const res = await fetch(
-              `/api/search?recommendSongId=${encodeURIComponent(song.id)}&artist=${encodeURIComponent(song.artist)}&lang=${encodeURIComponent(song.language || 'telugu')}`
-            )
-            const data = await res.json()
-            const recs: Song[] = Array.isArray(data?.songs) ? data.songs : []
-            const uniqueRecs = recs.filter((s) => s.id !== song.id)
-            const radioQueue = [song, ...uniqueRecs]
+            const data = await fetchJson<{ songs?: Song[] }>(recommendationsUrl(song))
+            const radioQueue = buildRadioQueue(song, Array.isArray(data?.songs) ? data.songs : [])
             useSettingsStore.getState().setAutoplay(true)
             usePlayerStore.getState().playSong(song, radioQueue, 0)
             showToast(`Radio playing • ${radioQueue.length} tracks queued`)
@@ -251,6 +255,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
 function MenuItem({ icon, label, onClick, hasArrow }: { icon: React.ReactNode; label: string; onClick: () => void; hasArrow?: boolean }) {
   return (
     <button
+      role="menuitem"
       onClick={onClick}
       style={menuItemStyle}
       onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}

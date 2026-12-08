@@ -12,7 +12,7 @@ All commands should be executed from the repository root:
 # Start local development server
 pnpm dev
 
-# Run unit tests (Node.js test runner)
+# Run unit tests (Node.js test runner; every lib/*.test.mjs is picked up automatically)
 pnpm --filter web test
 
 # Run ESLint validation
@@ -56,6 +56,20 @@ pnpm --filter web build
    - Web Audio `createMediaElementSource` is called only once on the HTMLAudioElement in `AudioManager.tsx`.
    - The `<audio>` element has `crossOrigin="anonymous"`.
    - `getAudioAnalyser()` returns the active `AnalyserNode` for [`VisualizerCanvas.tsx`](file:///C:/teja/coding/free-music/apps/web/components/player/VisualizerCanvas.tsx).
+
+8. **Playback Transitions**:
+   - Every track change has exactly ONE owner. Async work (recommendation fetches, crossfade completion, offline lookups) must re-check the current song/queue after every `await` before mutating state or advancing.
+   - Cancel a crossfade on pause, backward seek, track change and `ended` (`cancelFade` in `AudioManager.tsx`).
+   - Start audio only through `playElement()` (player store) so a rejected `play()` can never leave the UI "playing".
+
+9. **API Contracts**:
+   - Upstream failure is an error, not an empty result: library functions throw, routes answer `502` with `Cache-Control: no-store` (`lib/api-guard.ts`). Only a genuine "not found" may be cached.
+   - Client code fetches through `fetchJson` (`lib/fetch-json.ts`) and builds URLs with `lib/api-urls.ts`; never `fetch(...).then(r => r.json())` without checking `res.ok`.
+   - User-supplied files (backup import) are validated in full by `lib/library-backup.ts` before any state is written.
+
+10. **Testing**:
+   - Unit tests import the REAL modules (`test/alias-loader.mjs` resolves `@/` and extensionless TS imports). Never re-implement the logic under test inside the test file.
+   - Pure modules (`lib/*.ts` imported by tests) may only use relative imports; type-only imports are erased, runtime ones need no extension thanks to the loader.
 
 ---
 

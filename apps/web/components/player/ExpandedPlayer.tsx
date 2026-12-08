@@ -11,7 +11,10 @@ import { LyricsPanel } from '@/components/player/LyricsPanel'
 import { VisualizerCanvas } from '@/components/player/VisualizerCanvas'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { showToast } from '@/components/ui/Toast'
-import { recommendationsUrl } from '@/lib/api-urls'
+import { recommendationsUrl, searchUrl } from '@/lib/api-urls'
+import { fetchJson } from '@/lib/fetch-json'
+import { buildRadioQueue } from '@/lib/radio'
+import { videoIdQuery } from '@/lib/detail-queries'
 import type { Song } from '@/types/music'
 
 type Tab = 'UP NEXT' | 'LYRICS' | 'RELATED'
@@ -32,15 +35,7 @@ export function ExpandedPlayer() {
   const [tab, setTab] = useState<Tab>('UP NEXT')
   const [videoStartAt, setVideoStartAt] = useState(0)
 
-  const { data: videoData } = useQuery<{ videoId: string | null }>({
-    queryKey: ['video-id', currentSong?.id],
-    queryFn: () => {
-      if (!currentSong) return Promise.resolve({ videoId: null })
-      return fetch(`/api/video-id?title=${encodeURIComponent(currentSong.title)}&artist=${encodeURIComponent(currentSong.artist)}`).then((r) => r.json())
-    },
-    enabled: !!currentSong,
-    staleTime: Infinity,
-  })
+  const { data: videoData } = useQuery(videoIdQuery(currentSong))
   const videoId = videoData?.videoId
 
   const handleToggleMode = (targetMode: 'audio' | 'video') => {
@@ -67,7 +62,7 @@ export function ExpandedPlayer() {
         position: 'fixed',
         top: 56,
         right: 0,
-        bottom: 67,   // sits above the mini player (3px bar + 64px main)
+        bottom: 'var(--player-inset)',   // sits above the mini player
         zIndex: 35,
         background: 'var(--bg-base)',
       }}
@@ -80,6 +75,7 @@ export function ExpandedPlayer() {
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
+        background: 'var(--media-bg)',
       }}>
         {/* Blurred album art background — eliminates the void */}
         {currentSong.image && (
@@ -101,12 +97,7 @@ export function ExpandedPlayer() {
                 pointerEvents: 'none',
               }}
             />
-            <div style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'linear-gradient(to bottom, rgba(8,8,8,.55) 0%, rgba(8,8,8,.7) 100%)',
-              pointerEvents: 'none',
-            }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'var(--media-scrim)', pointerEvents: 'none' }} />
           </>
         )}
 
@@ -124,7 +115,7 @@ export function ExpandedPlayer() {
           <div style={{
             display: 'inline-flex',
             alignItems: 'center',
-            background: 'rgba(255,255,255,.1)',
+            background: 'var(--media-chip-bg)',
             borderRadius: 20,
             padding: 3,
             gap: 2,
@@ -140,8 +131,8 @@ export function ExpandedPlayer() {
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: mode === 'audio' ? '#fff' : 'transparent',
-                color: mode === 'audio' ? '#000' : 'rgba(255,255,255,.7)',
+                background: mode === 'audio' ? 'var(--media-chip-active-bg)' : 'transparent',
+                color: mode === 'audio' ? 'var(--media-chip-active-fg)' : 'var(--on-media-muted)',
                 transition: 'all .15s',
               }}
             >
@@ -157,8 +148,8 @@ export function ExpandedPlayer() {
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: mode === 'video' ? '#fff' : 'transparent',
-                color: mode === 'video' ? '#000' : 'rgba(255,255,255,.7)',
+                background: mode === 'video' ? 'var(--media-chip-active-bg)' : 'transparent',
+                color: mode === 'video' ? 'var(--media-chip-active-fg)' : 'var(--on-media-muted)',
                 transition: 'all .15s',
                 display: 'flex',
                 alignItems: 'center',
@@ -220,7 +211,7 @@ export function ExpandedPlayer() {
             <div style={{
               fontSize: 19,
               fontWeight: 700,
-              color: '#fff',
+              color: 'var(--on-media)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -231,7 +222,7 @@ export function ExpandedPlayer() {
             </div>
             <div style={{
               fontSize: 13,
-              color: 'rgba(255,255,255,.6)',
+              color: 'var(--on-media-muted)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -347,11 +338,10 @@ function UpNextPanel() {
             onClick={async () => {
               showToast(`Starting radio for "${currentSong.title}"…`)
               try {
-                const res = await fetch(recommendationsUrl(currentSong))
-                if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                const data = await res.json()
-                const recs: Song[] = Array.isArray(data?.songs) ? data.songs : []
-                const radioQueue = [currentSong, ...recs.filter((s) => s.id !== currentSong.id)]
+                const data = await fetchJson<{ songs?: Song[] }>(recommendationsUrl(currentSong))
+                // The user may have switched songs while this loaded: don't replace THEIR queue
+                if (usePlayerStore.getState().currentSong?.id !== currentSong.id) return
+                const radioQueue = buildRadioQueue(currentSong, Array.isArray(data?.songs) ? data.songs : [])
                 // Replace what plays next; keep the current song playing where it is
                 useQueueStore.getState().setQueue(radioQueue, 0, true)
                 showToast(`Radio playing • ${radioQueue.length} tracks queued`)
@@ -453,8 +443,9 @@ function RelatedPanel() {
     queryKey: ['related-songs', currentSong?.id, primaryArtist, currentSong?.language],
     queryFn: async () => {
       if (!currentSong) return { songs: [] }
-      const res = await fetch(`/api/search?q=${encodeURIComponent(primaryArtist + ' ' + (currentSong.language || ''))}&lang=${currentSong.language || 'telugu'}`)
-      return res.json()
+      return fetchJson<{ songs: Song[] }>(
+        searchUrl({ q: `${primaryArtist} ${currentSong.language || ''}`.trim(), lang: currentSong.language || 'telugu' })
+      )
     },
     enabled: !!currentSong && !!primaryArtist,
     staleTime: 5 * 60 * 1000,

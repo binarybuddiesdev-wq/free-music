@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useLibraryStore } from '@/stores/library.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { sessionPage } from '@/lib/session'
+import { fetchJson } from '@/lib/fetch-json'
+import { searchUrl } from '@/lib/api-urls'
 import { useFreshSongs } from './useFreshSongs'
 import { CarouselRow } from './CarouselRow'
 import { SongCard } from './SongCard'
@@ -50,9 +52,7 @@ export function ForYouSection({ languageOverride }: { languageOverride?: string 
   const { data, isLoading } = useQuery<{ songs: Song[] }>({
     queryKey: ['for-you', topArtist, language, page],
     queryFn: async () => {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(`${topArtist} ${language}`)}&lang=${language}&page=${page}`)
-      if (!res.ok) throw new Error(`For you failed: HTTP ${res.status}`)
-      return res.json()
+      return fetchJson<{ songs: Song[] }>(searchUrl({ q: `${topArtist} ${language}`, lang: language, page }))
     },
     enabled: !!topArtist,
   })

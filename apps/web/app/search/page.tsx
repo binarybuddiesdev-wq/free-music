@@ -1,147 +1,66 @@
 'use client'
-import { dedupSongs } from '@/lib/song-dedup'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { Suspense } from 'react'
 import { useSettingsStore } from '@/stores/settings.store'
 import { SongCard } from '@/components/home/SongCard'
 import { AlbumCard } from '@/components/search/AlbumCard'
 import { ArtistCard } from '@/components/search/ArtistCard'
 import { PlaylistCard } from '@/components/search/PlaylistCard'
 import { SkeletonCard } from '@/components/home/SkeletonCard'
+import { fetchJson } from '@/lib/fetch-json'
+import { searchUrl } from '@/lib/api-urls'
+import { mergeSearchPages, pageItems, type SearchResponse } from '@/lib/search-pages'
 import type { Song, Album, Artist, SearchPlaylist } from '@/types/music'
 
 const TABS = ['Songs', 'Albums', 'Artists', 'Playlists'] as const
 type SearchTab = typeof TABS[number]
 
-interface SearchResponse {
-  type: string
-  page?: number
-  songs?: Song[]
-  albums?: Album[]
-  artists?: Artist[]
-  playlists?: SearchPlaylist[]
-  results?: unknown[]
-}
+/** How many consecutive pages made only of already-shown items are skipped on one "Load more" click. */
+const MAX_REDUNDANT_PAGES = 3
 
 function SearchResults() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const q = searchParams.get('q') ?? ''
   const typeParam = (searchParams.get('type') ?? 'songs').toLowerCase()
-
-  const validTab = TABS.find((t) => t.toLowerCase() === typeParam) ?? 'Songs'
-  const [activeTab, setActiveTab] = useState<SearchTab>(validTab)
+  // The URL is the single source of truth for the tab
+  const activeTab: SearchTab = TABS.find((t) => t.toLowerCase() === typeParam) ?? 'Songs'
+  const type = activeTab.toLowerCase() as Lowercase<SearchTab>
 
   const language = useSettingsStore((s) => s.language)
 
-  // Pagination state
-  const [page, setPage] = useState(1)
-  const [items, setItems] = useState<any[]>([])
-  const [hasMore, setHasMore] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  // Identifies the query/language/tab the list belongs to, so a slow "load more" for an old one is dropped
-  const listKey = `${q}|${language}|${activeTab}`
-  const listKeyRef = useRef(listKey)
-  listKeyRef.current = listKey
-
-  // Sync state if URL type changes
-  useEffect(() => {
-    const matched = TABS.find((t) => t.toLowerCase() === typeParam)
-    if (matched && matched !== activeTab) {
-      setActiveTab(matched)
-    }
-  }, [typeParam, activeTab])
-
-  // Reset pagination when query, language, or tab changes
-  useEffect(() => {
-    setPage(1)
-    setItems([])
-    setHasMore(true)
-  }, [q, language, activeTab])
-
   const handleTabChange = (tab: SearchTab) => {
-    setActiveTab(tab)
     const params = new URLSearchParams(searchParams.toString())
     params.set('type', tab.toLowerCase())
     router.replace(`/search?${params.toString()}`, { scroll: false })
   }
 
-  const { data, isLoading, isError, refetch, isRefetching } = useQuery<SearchResponse>({
-    queryKey: ['search', q, language, activeTab.toLowerCase()],
-    queryFn: async ({ signal }) => {
-      if (!q) return { type: activeTab.toLowerCase(), results: [] }
-      const res = await fetch(
-        `/api/search?q=${encodeURIComponent(q)}&lang=${language}&type=${activeTab.toLowerCase()}&page=1`,
-        { signal }
-      )
-      if (!res.ok) throw new Error(`Search failed: HTTP ${res.status}`)
-      return res.json()
-    },
-    enabled: q.length > 0,
-    staleTime: 2 * 60 * 1000,
-  })
+  const { data, isLoading, isError, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      // Changing query, language or tab yields a new key, which resets the pages by itself
+      queryKey: ['search', q, language, type],
+      queryFn: ({ pageParam, signal }: { pageParam: number; signal: AbortSignal }) => fetchJson<SearchResponse>(searchUrl({ q, lang: language, type, page: pageParam }), { signal }),
+      initialPageParam: 1,
+      // Upstream pages are deduplicated/filtered, so a short or fully-duplicate page is not the end.
+      // Only an empty upstream page is.
+      getNextPageParam: (lastPage: SearchResponse, _pages: SearchResponse[], lastParam: number) =>
+        pageItems(lastPage, type).length > 0 ? lastParam + 1 : undefined,
+      enabled: q.length > 0,
+      staleTime: 2 * 60 * 1000,
+    })
 
-  // Populate initial page results
-  useEffect(() => {
-    if (data) {
-      const initialItems =
-        activeTab === 'Songs'
-          ? data.songs || (data.results as Song[] | undefined) || []
-          : activeTab === 'Albums'
-          ? data.albums || (data.results as Album[] | undefined) || []
-          : activeTab === 'Artists'
-          ? data.artists || (data.results as Artist[] | undefined) || []
-          : data.playlists || (data.results as SearchPlaylist[] | undefined) || []
-
-      setItems(initialItems)
-      // A refetch replaces the list with page 1 again, so paging must restart too
-      setPage(1)
-      // The API returns deduplicated/filtered lists, so a short first page does not mean the end
-      setHasMore(initialItems.length > 0)
-    }
-  }, [data, activeTab])
+  // Merged as a whole, so a later page can replace an earlier compilation copy with the original release
+  const items = mergeSearchPages(data?.pages ?? [], type)
 
   const handleLoadMore = async () => {
-    if (loadingMore || !hasMore) return
-    setLoadingMore(true)
-    const nextPage = page + 1
-    const requestKey = listKey
-    try {
-      const res = await fetch(
-        `/api/search?q=${encodeURIComponent(q)}&lang=${language}&type=${activeTab.toLowerCase()}&page=${nextPage}`
-      )
-      // A failed page is not the end of the list: keep "Load more" so the user can retry
-      if (!res.ok) return
-      const json: SearchResponse = await res.json()
-      if (listKeyRef.current !== requestKey) return
-      const newItems =
-        activeTab === 'Songs'
-          ? json.songs || (json.results as Song[] | undefined) || []
-          : activeTab === 'Albums'
-          ? json.albums || (json.results as Album[] | undefined) || []
-          : activeTab === 'Artists'
-          ? json.artists || (json.results as Artist[] | undefined) || []
-          : json.playlists || (json.results as SearchPlaylist[] | undefined) || []
-
-      if (newItems.length > 0) {
-        const deduplicated =
-          activeTab === 'Songs'
-            ? dedupSongs([...(items as Song[]), ...(newItems as Song[])]).slice(items.length)
-            : newItems.filter((x: any) => !new Set(items.map((i) => i.id)).has(x.id))
-        if (deduplicated.length > 0) {
-          setItems((prev) => [...prev, ...deduplicated])
-          setPage(nextPage)
-        } else {
-          setHasMore(false)
-        }
-      } else {
-        setHasMore(false)
-      }
-    } catch {
-      // Network error: leave hasMore as is so "Load more" can be retried
-    } finally {
-      setLoadingMore(false)
+    let shown = items.length
+    for (let attempt = 0; attempt < MAX_REDUNDANT_PAGES; attempt++) {
+      const result = await fetchNextPage()
+      if (result.isError || !result.hasNextPage) return
+      const grown = mergeSearchPages(result.data?.pages ?? [], type).length
+      if (grown > shown) return
+      shown = grown
     }
   }
 
@@ -270,11 +189,11 @@ function SearchResults() {
           )}
 
           {/* ── Pagination: Load More Button ── */}
-          {hasMore && (
+          {hasNextPage && (
             <div style={{ textAlign: 'center', marginTop: 36 }}>
               <button
                 onClick={handleLoadMore}
-                disabled={loadingMore}
+                disabled={isFetchingNextPage}
                 style={{
                   background: 'var(--panel-bg)',
                   color: 'var(--text-primary)',
@@ -283,14 +202,14 @@ function SearchResults() {
                   padding: '10px 32px',
                   fontSize: 14,
                   fontWeight: 600,
-                  cursor: loadingMore ? 'wait' : 'pointer',
+                  cursor: isFetchingNextPage ? 'wait' : 'pointer',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                   transition: 'background .15s ease',
                 }}
-                onMouseEnter={(e) => { if (!loadingMore) e.currentTarget.style.background = 'var(--bg-elevated)' }}
-                onMouseLeave={(e) => { if (!loadingMore) e.currentTarget.style.background = 'var(--panel-bg)' }}
+                onMouseEnter={(e) => { if (!isFetchingNextPage) e.currentTarget.style.background = 'var(--bg-elevated)' }}
+                onMouseLeave={(e) => { if (!isFetchingNextPage) e.currentTarget.style.background = 'var(--panel-bg)' }}
               >
-                {loadingMore ? 'Loading more…' : 'Load more'}
+                {isFetchingNextPage ? 'Loading more…' : 'Load more'}
               </button>
             </div>
           )}

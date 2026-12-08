@@ -80,6 +80,20 @@ input[type='range']:focus-visible { outline: 2px solid #ff4d4d; outline-offset: 
 nextjs-portal { display: none !important; }
 
 /* ── Design tokens ── */
+/* Theme-independent tokens */
+:root {
+  /* Fixed mini player (3px progress bar + 64px row) plus the device safe area: the space the page must reserve */
+  --player-inset: calc(67px + env(safe-area-inset-bottom, 0px));
+  /* Media surface: the expanded player's artwork panel stays dark in BOTH themes, so its text is always light */
+  --media-bg: #121212;
+  --media-scrim: linear-gradient(to bottom, rgba(8,8,8,.55) 0%, rgba(8,8,8,.7) 100%);
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255,255,255,.7);
+  --media-chip-bg: rgba(255,255,255,.1);
+  --media-chip-active-bg: #ffffff;
+  --media-chip-active-fg: #000000;
+}
+
 :root, [data-theme="dark"] {
   --bg-base: #0f0f0f;
   --bg-surface: #121212;

@@ -4,6 +4,8 @@ import { useSettingsStore } from '@/stores/settings.store'
 import { SongCard } from '@/components/home/SongCard'
 import { CarouselRow } from '@/components/home/CarouselRow'
 import { SkeletonCard } from '@/components/home/SkeletonCard'
+import { fetchJson } from '@/lib/fetch-json'
+import { searchUrl } from '@/lib/api-urls'
 import type { Song } from '@/types/music'
 
 const MOODS = [
@@ -20,8 +22,7 @@ const MOODS = [
 function MoodSection({ mood, language }: { mood: typeof MOODS[0]; language: string }) {
   const { data, isLoading } = useQuery<{ songs: Song[] }>({
     queryKey: ['explore', mood.query, language],
-    queryFn: () =>
-      fetch(`/api/search?q=${encodeURIComponent(mood.query + ' ' + language)}&lang=${language}`).then((r) => r.json()),
+    queryFn: () => fetchJson<{ songs: Song[] }>(searchUrl({ q: `${mood.query} ${language}`, lang: language })),
     staleTime: 5 * 60 * 1000,
   })
 

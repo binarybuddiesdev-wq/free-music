@@ -7,6 +7,8 @@ import { usePlayerStore } from '@/stores/player.store'
 import { AlbumCard } from '@/components/search/AlbumCard'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { formatDuration, onEnterSpace, fisherYates } from '@/lib/utils'
+import { fetchJson } from '@/lib/fetch-json'
+import { artistUrl } from '@/lib/api-urls'
 import type { Song, Artist, Album } from '@/types/music'
 
 export default function ArtistDetailPage() {
@@ -26,9 +28,7 @@ export default function ArtistDetailPage() {
     queryKey: ['artist', id],
     queryFn: async () => {
       if (!id) return { artist: { id: '', name: '', image: '' }, songs: [], albums: [] }
-      const res = await fetch(`/api/search?artistId=${id}`)
-      if (!res.ok) throw new Error(`Artist request failed: HTTP ${res.status}`)
-      return res.json()
+      return fetchJson<{ artist: Artist; songs: Song[]; albums: Album[] }>(artistUrl(id))
     },
     enabled: !!id,
     staleTime: 5 * 60 * 1000,

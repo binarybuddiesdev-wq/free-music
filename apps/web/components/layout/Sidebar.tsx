@@ -49,7 +49,8 @@ const NAV = [
 
 export function Sidebar() {
   const pathname = usePathname()
-  const { language, setLanguage } = useSettingsStore()
+  const language = useSettingsStore((s) => s.language)
+  const setLanguage = useSettingsStore((s) => s.setLanguage)
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
   const setSidebarCollapsed = useUIStore((s) => s.setSidebarCollapsed)
   const currentSong = usePlayerStore((s) => s.currentSong)
@@ -58,7 +59,6 @@ export function Sidebar() {
   const playlists = useLibraryStore((s) => s.playlists)
 
   const likedCount = Object.keys(likedSongs).length
-  const playerHeight = currentSong ? 67 : 0
 
   // Start with the drawer closed on mobile
   useLayoutEffect(() => {
@@ -80,7 +80,7 @@ export function Sidebar() {
         position: 'fixed',
         left: 0,
         top: 56,
-        bottom: playerHeight,
+        bottom: currentSong ? 'var(--player-inset)' : 0,
         background: 'var(--bg-surface)',
         borderRight: '1px solid var(--border)',
         display: 'flex',

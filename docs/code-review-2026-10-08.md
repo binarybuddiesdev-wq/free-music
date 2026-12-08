@@ -326,3 +326,33 @@ Most language queries for New releases and Quick picks contain the literal year 
 - The manager guards `createMediaElementSource()` creation with a source-node reference.
 
 The passing checks above do not rule out the asynchronous, offline, and UI behavior findings in this report.
+
+## Resolution status (2026-12-08)
+
+Fixed in code, each with tests where the logic is testable outside a browser:
+
+| Issues | Status |
+| --- | --- |
+| 01 backup validation | Fixed — `lib/library-backup.ts`, all-or-nothing import |
+| 02, 03 crossfade ownership | Fixed — fades cancel on pause/seek/track change/`ended`; `ended` ignores a store that already moved on |
+| 04 stale recommendations | Fixed — one shared request per seed, identity re-checked after every `await`, radio in expanded player guarded |
+| 05, 06 empty URL / `play()` rejection | Fixed — old source silenced; `playElement()` resets UI on rejection |
+| 07, 08 same-song loading, video time leak | Fixed in `player.store.ts` |
+| 09 video ↔ player lifecycle | Partly fixed — pausing/sleep timer now leaves video mode, which stops the iframe. Position hand-off from the embedded iframe is **not** implemented (needs the YouTube IFrame API in `ExpandedPlayer`) |
+| 10 offline route data | Fixed — network-first RSC cache in `sw.js` (`CACHE_VERSION` v2) |
+| 11 offline artwork | **Open** — artwork is not stored with downloads |
+| 12 SW cache writes | Fixed — writes registered with `waitUntil` |
+| 13 upstream failures cached | Fixed — libs throw, routes return uncacheable 502 |
+| 14 unchecked `res.ok` | Fixed — `fetchJson` everywhere |
+| 15, 16 pagination | Fixed — `useInfiniteQuery` + `lib/search-pages.ts` |
+| 17, 18 nested/slider keys | Fixed — `onEnterSpace`, slider, global shortcuts |
+| 19 font-size setting | **Open** — most UI text is inline `px`; needs a typography-token migration |
+| 20 expanded player theming | Fixed — `--media-*` tokens |
+| 21 visualizer idle loop | Fixed |
+| 22 IndexedDB commit | Fixed |
+| 23 lyrics offset | Fixed (store, persisted value, toast) |
+| 24 weak tests | Fixed — tests drive the real stores; vacuous e2e removed/rewritten. Offline e2e against a production build is still **open** |
+| 25 player inset | Fixed — `--player-inset` |
+| 26 rename draft | Fixed |
+| 27 playlist ids | Fixed |
+| 28 hard-coded 2025 | Fixed |

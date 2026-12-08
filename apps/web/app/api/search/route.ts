@@ -18,43 +18,17 @@ import {
   sanitizeSearchType,
   sanitizePage,
 } from '@/lib/security'
-import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
+import { guardRequest } from '@/lib/api-guard'
 import { logger } from '@/lib/logger'
 
 export async function GET(req: NextRequest) {
-  // 1. Rate Limiting Protection (DoS / Bot defense per IP)
   const isSuggest = req.nextUrl.searchParams.get('suggest') === '1'
   // Typeahead gets its own, larger bucket so typing can't exhaust the page-load budget
-  const clientIp = getClientIp(req)
-  const rateLimit = isSuggest
-    ? checkRateLimit(`suggest:${clientIp}`, 120, 60000)
-    : checkRateLimit(`search:${clientIp}`, 60, 60000)
+  const guard = isSuggest ? guardRequest(req, 'suggest', 120) : guardRequest(req, 'search', 60)
+  if (guard.blocked) return guard.blocked
+  const successHeaders = guard.successHeaders
 
-  const rateLimitHeaders = {
-    'X-RateLimit-Limit': String(rateLimit.limit),
-    'X-RateLimit-Remaining': String(rateLimit.remaining),
-    'X-RateLimit-Reset': String(rateLimit.reset),
-  }
-
-  const successHeaders = {
-    ...rateLimitHeaders,
-    'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
-  }
-
-  if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please slow down.', retryAfter: rateLimit.reset },
-      {
-        status: 429,
-        headers: {
-          ...rateLimitHeaders,
-          'Retry-After': String(rateLimit.reset),
-        },
-      }
-    )
-  }
-
-  // 2. Input Validation & Sanitization (XSS, Injection, Boundary limits)
+  // Input validation & sanitization (XSS, injection, boundary limits)
   const { searchParams } = req.nextUrl
   const q = sanitizeString(searchParams.get('q'), 150)
   const lang = sanitizeLanguage(searchParams.get('lang'))
@@ -106,7 +80,7 @@ export async function GET(req: NextRequest) {
       if (!data) {
         return NextResponse.json(
           { type: 'artist_details', error: 'Artist not found', artist: null, songs: [], albums: [], results: [] },
-          { status: 502, headers: rateLimitHeaders }
+          { status: 404, headers: guard.errorHeaders }
         )
       }
       return NextResponse.json(
@@ -167,8 +141,7 @@ export async function GET(req: NextRequest) {
     logger.error('Error handling /api/search request', err, { q, type, page, lang })
     return NextResponse.json(
       { type, page, songs: [], albums: [], artists: [], playlists: [], results: [] },
-      // Never cacheable: a transient upstream failure must not be served from the CDN for hours
-      { status: 502, headers: { ...rateLimitHeaders, 'Cache-Control': 'no-store' } }
+      { status: 502, headers: guard.errorHeaders }
     )
   }
 }

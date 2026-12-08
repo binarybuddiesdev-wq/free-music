@@ -71,6 +71,15 @@ interface SettingsState {
   setLyricsOffset: (v: number) => void
 }
 
+/** Lyrics sync nudge limit in seconds (either direction). */
+export const MAX_LYRICS_OFFSET = 5
+
+/** Rounds to 0.1 s and clamps to ±MAX_LYRICS_OFFSET; non-finite input resets to 0. */
+export function clampLyricsOffset(v: number): number {
+  if (!Number.isFinite(v)) return 0
+  return Math.round(Math.max(-MAX_LYRICS_OFFSET, Math.min(MAX_LYRICS_OFFSET, v)) * 10) / 10
+}
+
 export const EQ_PRESETS: Record<EQPreset, number[]> = {
   flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   bass: [6, 4, 2, 0, 0, -2, -4, -6, -8, -10],
@@ -148,14 +157,18 @@ export const useSettingsStore = create<SettingsState>()(
       lyricsFontSize: 17,
       setLyricsFontSize: (lyricsFontSize) => set({ lyricsFontSize }),
       lyricsOffset: 0,
-      setLyricsOffset: (lyricsOffset) => set({ lyricsOffset }),
+      setLyricsOffset: (v) => set({ lyricsOffset: clampLyricsOffset(v) }),
     }),
     {
       name: 'ytm-settings',
       storage: createJSONStorage(() => dedupLocalStorage),
       skipHydration: true,
       partialize: (s) => partializeSettings(s),
-      merge: (persisted, current) => mergeSettings(persisted, current),
+      merge: (persisted, current) => {
+        const merged = mergeSettings(persisted, current)
+        // localStorage is user-editable: never trust a stored offset to be in range
+        return { ...merged, lyricsOffset: clampLyricsOffset(merged.lyricsOffset) }
+      },
     }
   )
 )

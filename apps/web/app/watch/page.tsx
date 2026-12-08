@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { usePlayerStore } from '@/stores/player.store'
+import { videoIdQuery } from '@/lib/detail-queries'
 
 declare global {
   interface Window {
@@ -48,14 +49,10 @@ function WatchContent() {
   savedTimeRef.current = savedTime
 
   // Fetch video ID if not in URL
-  const { data: resolvedId, isLoading: isResolvingVideo } = useQuery<{ videoId: string | null }>({
-    queryKey: ['video-id', currentSong?.id],
-    queryFn: () => {
-      if (!currentSong) return Promise.resolve({ videoId: null })
-      return fetch(`/api/video-id?title=${encodeURIComponent(currentSong.title)}&artist=${encodeURIComponent(currentSong.artist)}`).then((r) => r.json())
-    },
-    enabled: !!currentSong && !videoIdParam,
-    staleTime: Infinity,
+  const videoQuery = videoIdQuery(currentSong)
+  const { data: resolvedId, isLoading: isResolvingVideo } = useQuery({
+    ...videoQuery,
+    enabled: videoQuery.enabled && !videoIdParam,
   })
 
   const videoId = videoIdParam ?? resolvedId?.videoId

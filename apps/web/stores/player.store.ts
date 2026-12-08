@@ -41,14 +41,21 @@ interface PlayerState {
   setSavedTimeForVideo: (t: number) => void
 }
 
-// Restarts the already-loaded source. If the element has nothing playable (restored session, failed
-// load) play() rejects: show paused instead of "playing" with no audio and no spinner.
-function restartInPlace(el: HTMLAudioElement) {
-  el.currentTime = 0
+/**
+ * play() that cannot leave the UI claiming "playing"/"loading" after a rejection (autoplay policy,
+ * no playable source). An AbortError only means a newer load or pause superseded this request.
+ */
+export function playElement(el: HTMLMediaElement): void {
   el.play().catch((err: unknown) => {
     if (err instanceof DOMException && err.name === 'AbortError') return
     usePlayerStore.setState({ isPlaying: false, isLoading: false })
   })
+}
+
+// Restarts the already-loaded source
+function restartInPlace(el: HTMLAudioElement) {
+  el.currentTime = 0
+  playElement(el)
 }
 
 export const usePlayerStore = create<PlayerState>()(
@@ -70,12 +77,12 @@ export const usePlayerStore = create<PlayerState>()(
 
       playSong: (song, queue, startIndex = 0) => {
         const { audioRef, currentSong } = get()
+        const isSame = currentSong?.id === song.id && !!audioRef?.current
         useQueueStore.getState().setQueue(queue, startIndex, true)
         useLibraryStore.getState().addToHistory(song)
-        if (currentSong?.id === song.id && audioRef?.current) {
-          restartInPlace(audioRef.current)
-        }
-        set({ currentSong: { ...song }, isPlaying: true, isLoading: true, progress: 0, mode: 'audio' })
+        if (isSame) restartInPlace(audioRef!.current!)
+        // Same song = same source: no canplay/playing event would ever clear a raised loading flag
+        set({ currentSong: { ...song }, isPlaying: true, isLoading: !isSame, progress: 0, mode: 'audio', savedTimeForVideo: 0 })
       },
 
       playQueueIndex: (index) => {
@@ -87,7 +94,7 @@ export const usePlayerStore = create<PlayerState>()(
         if (isSame && audioRef?.current) {
           restartInPlace(audioRef.current)
         }
-        set({ currentSong: { ...song }, isPlaying: true, isLoading: !isSame, progress: 0, mode: 'audio' })
+        set({ currentSong: { ...song }, isPlaying: true, isLoading: !isSame, progress: 0, mode: 'audio', savedTimeForVideo: 0 })
       },
 
       togglePlay: () => {
@@ -103,17 +110,15 @@ export const usePlayerStore = create<PlayerState>()(
           set({ isPlaying: false })
         } else {
           set({ isPlaying: true })
-          audioRef.current.play().catch((err: unknown) => {
-            // A rejected play() (autoplay policy, no source) must not leave the UI showing "playing".
-            // AbortError just means a newer load/pause interrupted it.
-            if ((err as { name?: string } | null)?.name !== 'AbortError') set({ isPlaying: false })
-          })
+          playElement(audioRef.current)
         }
       },
 
       pause: () => {
         get().audioRef?.current?.pause()
-        set({ isPlaying: false })
+        // Video mode plays in an iframe this store cannot pause: leaving it is what stops the video
+        // (sleep timer, media keys). The audio element is already paused, so "paused" stays consistent.
+        set({ isPlaying: false, ...(get().mode === 'video' ? { mode: 'audio' as const } : {}) })
       },
 
       seek: (seconds) => {
@@ -151,7 +156,7 @@ export const usePlayerStore = create<PlayerState>()(
           if (savedTimeForVideo > 0) {
             try { audioRef.current.currentTime = savedTimeForVideo } catch { /* src may not be ready */ }
           }
-          audioRef.current.play().catch(() => {})
+          playElement(audioRef.current)
         }
       },
       setProgress: (p) => set({ progress: p }),
@@ -189,7 +194,7 @@ export const usePlayerStore = create<PlayerState>()(
         if (isSame && audioRef?.current) {
           restartInPlace(audioRef.current)
         }
-        set({ currentSong: { ...song }, progress: 0, isPlaying: true, isLoading: !isSame, mode: 'audio' })
+        set({ currentSong: { ...song }, progress: 0, isPlaying: true, isLoading: !isSame, mode: 'audio', savedTimeForVideo: 0 })
       },
     }),
     {

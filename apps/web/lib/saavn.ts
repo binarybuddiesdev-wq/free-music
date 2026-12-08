@@ -13,8 +13,11 @@ const BASE = 'https://www.jiosaavn.com/api.php'
 const DES_KEY = CryptoJS.enc.Utf8.parse('38346591')
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36'
 
-/** Single place for JioSaavn API calls (was copy-pasted 6 times). Returns null on HTTP errors. */
-async function saavnCall<T>(call: string, params: Record<string, string>, revalidate: number): Promise<T | null> {
+/**
+ * Single place for JioSaavn API calls. Throws on HTTP/network failure so callers can tell an upstream
+ * outage apart from a genuinely empty result (an outage must never be cached as "no results").
+ */
+async function saavnCall<T>(call: string, params: Record<string, string>, revalidate: number): Promise<T> {
   const qs = new URLSearchParams({
     __call: call,
     _format: 'json',
@@ -28,7 +31,7 @@ async function saavnCall<T>(call: string, params: Record<string, string>, revali
     next: { revalidate },
     signal: AbortSignal.timeout(12000),
   })
-  if (!res.ok) return null
+  if (!res.ok) throw new Error(`JioSaavn ${call} failed: HTTP ${res.status}`)
   return (await res.json()) as T
 }
 
@@ -89,10 +92,7 @@ function normalize(raw: RawSong): Song {
 
 async function jiosaavnSearch(query: string, n = 40, p = 1): Promise<Song[]> {
   const json = await saavnCall<{ results?: unknown[] }>('search.getResults', { q: query, n: String(n), p: String(p) }, 300)
-  // An upstream failure must surface as an error, not as an empty (and cacheable) result list
-  if (!json) throw new Error('JioSaavn search request failed')
-  const results = json.results ?? []
-  return results
+  return (json.results ?? [])
     .filter((r) => (r as Record<string, unknown>).type === 'song')
     .map((r) => normalize(r as RawSong))
 }
@@ -174,8 +174,8 @@ export async function suggestSongs(query: string, language: string): Promise<Son
 
 const SECTION_QUERIES: Record<string, Record<string, string>> = {
   'listen-again': { telugu: 'telugu popular', hindi: 'hindi popular', tamil: 'tamil popular', kannada: 'kannada popular', malayalam: 'malayalam popular', punjabi: 'punjabi popular', marathi: 'marathi popular', bengali: 'bengali popular', gujarati: 'gujarati popular', odia: 'odia popular', assamese: 'assamese popular', urdu: 'urdu popular', bhojpuri: 'bhojpuri popular', english: 'english popular' },
-  'quick-picks':  { telugu: 'telugu hits 2025', hindi: 'hindi hits 2025', tamil: 'tamil hits 2025', kannada: 'kannada hits 2025', malayalam: 'malayalam hits 2025', punjabi: 'punjabi hits 2025', marathi: 'marathi hits 2025', bengali: 'bengali hits 2025', gujarati: 'gujarati hits 2025', odia: 'odia hits 2025', assamese: 'assamese hits', urdu: 'urdu hits', bhojpuri: 'bhojpuri hits', english: 'english hits 2025' },
-  'new-releases': { telugu: 'new telugu 2025', hindi: 'new hindi 2025', tamil: 'new tamil 2025', kannada: 'new kannada 2025', malayalam: 'new malayalam 2025', punjabi: 'new punjabi 2025', marathi: 'new marathi 2025', bengali: 'new bengali 2025', gujarati: 'new gujarati 2025', odia: 'new odia 2025', assamese: 'new assamese', urdu: 'new urdu', bhojpuri: 'new bhojpuri', english: 'new english 2025' },
+  'quick-picks':  { telugu: 'telugu hits {year}', hindi: 'hindi hits {year}', tamil: 'tamil hits {year}', kannada: 'kannada hits {year}', malayalam: 'malayalam hits {year}', punjabi: 'punjabi hits {year}', marathi: 'marathi hits {year}', bengali: 'bengali hits {year}', gujarati: 'gujarati hits {year}', odia: 'odia hits {year}', assamese: 'assamese hits', urdu: 'urdu hits', bhojpuri: 'bhojpuri hits', english: 'english hits {year}' },
+  'new-releases': { telugu: 'new telugu {year}', hindi: 'new hindi {year}', tamil: 'new tamil {year}', kannada: 'new kannada {year}', malayalam: 'new malayalam {year}', punjabi: 'new punjabi {year}', marathi: 'new marathi {year}', bengali: 'new bengali {year}', gujarati: 'new gujarati {year}', odia: 'new odia {year}', assamese: 'new assamese', urdu: 'new urdu', bhojpuri: 'new bhojpuri', english: 'new english {year}' },
   'trending':     { telugu: 'telugu trending', hindi: 'hindi trending', tamil: 'tamil trending', kannada: 'kannada trending', malayalam: 'malayalam trending', punjabi: 'punjabi trending', marathi: 'marathi trending', bengali: 'bengali trending', gujarati: 'gujarati trending', odia: 'odia trending', assamese: 'assamese trending', urdu: 'urdu trending', bhojpuri: 'bhojpuri trending', english: 'english trending' },
   'top-charts':   { telugu: 'telugu chart', hindi: 'hindi chart', tamil: 'tamil chart', kannada: 'kannada chart', malayalam: 'malayalam chart', punjabi: 'punjabi chart', marathi: 'marathi chart', bengali: 'bengali chart', gujarati: 'gujarati chart', odia: 'odia chart', assamese: 'assamese chart', urdu: 'urdu chart', bhojpuri: 'bhojpuri chart', english: 'global chart' },
   'classics':     { telugu: 'ghantasala spb telugu classic', hindi: 'mukesh lata classic hindi', tamil: 'ilaiyaraaja classic', kannada: 'rajkumar classic kannada', malayalam: 'yesudas classic', punjabi: 'punjabi classic', marathi: 'lata classic marathi', bengali: 'hemanta classic', gujarati: 'classic gujarati', odia: 'classic odia', assamese: 'bhupen hazarika', urdu: 'nusrat classic', bhojpuri: 'classic bhojpuri', english: 'classic rock' },
@@ -190,16 +190,20 @@ const SECTION_QUERIES: Record<string, Record<string, string>> = {
   'party':        { telugu: 'telugu party dance dj', hindi: 'bollywood party dance club', tamil: 'tamil party kuthu dance', kannada: 'kannada party dance', malayalam: 'malayalam party songs', punjabi: 'punjabi party dance club', marathi: 'marathi party dj', bengali: 'bengali party dance', gujarati: 'gujarati garba party', odia: 'odia party dance', assamese: 'assamese party dance', urdu: 'urdu party qawwali', bhojpuri: 'bhojpuri dj party', english: 'dance club party hits' },
 }
 
-function getQuery(sectionId: string, language: string): string {
+function getQuery(sectionId: string, language: string, year: number | null): string {
   const section = SECTION_QUERIES[sectionId]
   if (!section) return language
-  return section[language] ?? section['hindi'] ?? language
+  const template = section[language] ?? section['hindi'] ?? language
+  return template.replace(' {year}', year === null ? '' : ` ${year}`).trim()
 }
 
 export async function getSectionSongs(sectionId: string, language: string, page = 1): Promise<Song[]> {
-  const query = getQuery(sectionId, language)
+  const year = new Date().getFullYear()
+  let raw = await jiosaavnSearch(getQuery(sectionId, language, year), 40, page)
+  // A just-started year can have a thin catalog: fall back to the year-free query
+  if (raw.length === 0) raw = await jiosaavnSearch(getQuery(sectionId, language, null), 40, page)
   // Few songs per album first: one compilation would otherwise fill the row with one cover
-  const all = spreadByAlbum(dedupSongs(await jiosaavnSearch(query, 40, page)), MAX_PER_ALBUM_IN_ROWS)
+  const all = spreadByAlbum(dedupSongs(raw), MAX_PER_ALBUM_IN_ROWS)
   const userLang = language.toLowerCase()
   const matching = all.filter((s) => s.language === userLang)
   const others = all.filter((s) => s.language !== userLang)
@@ -278,112 +282,91 @@ function normalizePlaylist(raw: RawPlaylist): SearchPlaylist {
 
 async function jiosaavnSearchType<T>(call: string, query: string, n = 30, p = 1): Promise<T[]> {
   const json = await saavnCall<{ results?: T[] }>(call, { q: query, n: String(n), p: String(p) }, 300)
-  return json?.results ?? []
+  return json.results ?? []
 }
 
 export async function searchAlbums(query: string, language?: string, page = 1): Promise<Album[]> {
-  try {
-    const { cleaned, entity, coreWords } = preprocessQuery(query)
-    let results = (await jiosaavnSearchType<RawAlbum>('search.getAlbumResults', cleaned, 30, page)).map(normalizeAlbum)
-    let relevant = results.filter((a) => calculateRelevance(a, coreWords) > 0)
+  const { cleaned, entity, coreWords } = preprocessQuery(query)
+  let results = (await jiosaavnSearchType<RawAlbum>('search.getAlbumResults', cleaned, 30, page)).map(normalizeAlbum)
+  let relevant = results.filter((a) => calculateRelevance(a, coreWords) > 0)
 
-    if (relevant.length < 2 && entity !== cleaned) {
-      const entityResults = (await jiosaavnSearchType<RawAlbum>('search.getAlbumResults', entity, 30, page)).map(normalizeAlbum)
-      const entityRelevant = entityResults.filter((a) => calculateRelevance(a, coreWords) > 0)
-      if (entityRelevant.length > relevant.length) {
-        results = entityResults
-        relevant = entityRelevant
-      }
+  if (relevant.length < 2 && entity !== cleaned) {
+    const entityResults = (await jiosaavnSearchType<RawAlbum>('search.getAlbumResults', entity, 30, page)).map(normalizeAlbum)
+    const entityRelevant = entityResults.filter((a) => calculateRelevance(a, coreWords) > 0)
+    if (entityRelevant.length > relevant.length) {
+      results = entityResults
+      relevant = entityRelevant
     }
-
-    const pool = relevant.length > 0 ? relevant : results
-    if (language) {
-      const targetLang = language.toLowerCase()
-      const matching = pool.filter((a) => (a.language || '').toLowerCase() === targetLang)
-      const others = pool.filter((a) => (a.language || '').toLowerCase() !== targetLang)
-      return [...matching, ...others]
-    }
-    return pool
-  } catch {
-    return []
   }
+
+  const pool = relevant.length > 0 ? relevant : results
+  if (language) {
+    const targetLang = language.toLowerCase()
+    const matching = pool.filter((a) => (a.language || '').toLowerCase() === targetLang)
+    const others = pool.filter((a) => (a.language || '').toLowerCase() !== targetLang)
+    return [...matching, ...others]
+  }
+  return pool
 }
 
 export async function searchArtists(query: string, _language?: string, page = 1): Promise<Artist[]> {
-  try {
-    const { cleaned, entity, coreWords } = preprocessQuery(query)
-    const target = entity || cleaned
-    let results = (await jiosaavnSearchType<RawArtist>('search.getArtistResults', target, 30, page)).map(normalizeArtist)
-    let relevant = results.filter((a) => calculateRelevance(a, coreWords) > 0)
+  const { cleaned, entity, coreWords } = preprocessQuery(query)
+  const target = entity || cleaned
+  let results = (await jiosaavnSearchType<RawArtist>('search.getArtistResults', target, 30, page)).map(normalizeArtist)
+  let relevant = results.filter((a) => calculateRelevance(a, coreWords) > 0)
 
-    if (relevant.length === 0 && target !== cleaned) {
-      const cleanResults = (await jiosaavnSearchType<RawArtist>('search.getArtistResults', cleaned, 30, page)).map(normalizeArtist)
-      const cleanRelevant = cleanResults.filter((a) => calculateRelevance(a, coreWords) > 0)
-      if (cleanRelevant.length > 0) {
-        results = cleanResults
-        relevant = cleanRelevant
-      }
+  if (relevant.length === 0 && target !== cleaned) {
+    const cleanResults = (await jiosaavnSearchType<RawArtist>('search.getArtistResults', cleaned, 30, page)).map(normalizeArtist)
+    const cleanRelevant = cleanResults.filter((a) => calculateRelevance(a, coreWords) > 0)
+    if (cleanRelevant.length > 0) {
+      results = cleanResults
+      relevant = cleanRelevant
     }
-
-    return relevant.length > 0 ? relevant : results
-  } catch {
-    return []
   }
+
+  return relevant.length > 0 ? relevant : results
 }
 
 export async function searchPlaylists(query: string, language?: string, page = 1): Promise<SearchPlaylist[]> {
-  try {
-    const { cleaned, entity, coreWords } = preprocessQuery(query)
-    let results = (await jiosaavnSearchType<RawPlaylist>('search.getPlaylistResults', cleaned, 30, page)).map(normalizePlaylist)
-    let relevant = results.filter((p) => calculateRelevance(p, coreWords) > 0)
+  const { cleaned, entity, coreWords } = preprocessQuery(query)
+  let results = (await jiosaavnSearchType<RawPlaylist>('search.getPlaylistResults', cleaned, 30, page)).map(normalizePlaylist)
+  let relevant = results.filter((p) => calculateRelevance(p, coreWords) > 0)
 
-    if (relevant.length < 2 && entity !== cleaned) {
-      const entityResults = (await jiosaavnSearchType<RawPlaylist>('search.getPlaylistResults', entity, 30, page)).map(normalizePlaylist)
-      const entityRelevant = entityResults.filter((p) => calculateRelevance(p, coreWords) > 0)
-      if (entityRelevant.length > relevant.length) {
-        results = entityResults
-        relevant = entityRelevant
-      }
+  if (relevant.length < 2 && entity !== cleaned) {
+    const entityResults = (await jiosaavnSearchType<RawPlaylist>('search.getPlaylistResults', entity, 30, page)).map(normalizePlaylist)
+    const entityRelevant = entityResults.filter((p) => calculateRelevance(p, coreWords) > 0)
+    if (entityRelevant.length > relevant.length) {
+      results = entityResults
+      relevant = entityRelevant
     }
-
-    const pool = relevant.length > 0 ? relevant : results
-    if (language) {
-      const targetLang = language.toLowerCase()
-      const matching = pool.filter((p) => (p.language || '').toLowerCase() === targetLang)
-      const others = pool.filter((p) => (p.language || '').toLowerCase() !== targetLang)
-      return [...matching, ...others]
-    }
-    return pool
-  } catch {
-    return []
   }
+
+  const pool = relevant.length > 0 ? relevant : results
+  if (language) {
+    const targetLang = language.toLowerCase()
+    const matching = pool.filter((p) => (p.language || '').toLowerCase() === targetLang)
+    const others = pool.filter((p) => (p.language || '').toLowerCase() !== targetLang)
+    return [...matching, ...others]
+  }
+  return pool
 }
 
 export async function getAlbumDetails(albumId: string): Promise<{ album: Album | null; songs: Song[] }> {
-  try {
-    const json = await saavnCall<RawAlbum & { list?: RawSong[]; songs?: RawSong[] }>(
-      'content.getAlbumDetails',
-      { albumid: albumId },
-      3600
-    )
-    if (!json) return { album: null, songs: [] }
-    const songs = (json.songs ?? json.list ?? []).map(normalize)
-    const album = json.title
-      ? { ...normalizeAlbum(json), songCount: songs.length || Number(json.more_info?.song_count ?? 0) }
-      : null
-    return { album, songs }
-  } catch {
-    return { album: null, songs: [] }
-  }
+  const json = await saavnCall<RawAlbum & { list?: RawSong[]; songs?: RawSong[] }>(
+    'content.getAlbumDetails',
+    { albumid: albumId },
+    3600
+  )
+  const songs = (json.songs ?? json.list ?? []).map(normalize)
+  const album = json.title
+    ? { ...normalizeAlbum(json), songCount: songs.length || Number(json.more_info?.song_count ?? 0) }
+    : null
+  return { album, songs }
 }
 
 export async function getPlaylistSongs(playlistId: string): Promise<Song[]> {
-  try {
-    const json = await saavnCall<{ list?: RawSong[]; songs?: RawSong[] }>('playlist.getDetails', { listid: playlistId }, 3600)
-    return (json?.songs ?? json?.list ?? []).map(normalize)
-  } catch {
-    return []
-  }
+  const json = await saavnCall<{ list?: RawSong[]; songs?: RawSong[] }>('playlist.getDetails', { listid: playlistId }, 3600)
+  return (json.songs ?? json.list ?? []).map(normalize)
 }
 
 interface RawArtistPage {
@@ -404,29 +387,24 @@ interface RawArtistPage {
 export async function getArtistDetails(
   artistId: string
 ): Promise<{ artist: Artist; songs: Song[]; albums: Album[] } | null> {
-  try {
-    const json = await saavnCall<RawArtistPage>(
-      'artist.getArtistPageDetails',
-      { artistId, n_song: '30', n_album: '20' },
-      3600
-    )
-    if (!json) return null
-    const rawSongs = json.topSongs ?? json.songs ?? []
-    const name = json.name || json.title
-    if (!name && rawSongs.length === 0) return null
-    return {
-      artist: normalizeArtist({
-        id: json.artistId || json.id || artistId,
-        name,
-        image: json.image,
-        follower_count: json.follower_count || json.fans,
-        role: json.role || 'Artist',
-      }),
-      songs: rawSongs.map(normalize),
-      albums: (json.topAlbums ?? json.albums ?? []).map(normalizeAlbum),
-    }
-  } catch {
-    return null
+  const json = await saavnCall<RawArtistPage>(
+    'artist.getArtistPageDetails',
+    { artistId, n_song: '30', n_album: '20' },
+    3600
+  )
+  const rawSongs = json.topSongs ?? json.songs ?? []
+  const name = json.name || json.title
+  if (!name && rawSongs.length === 0) return null
+  return {
+    artist: normalizeArtist({
+      id: json.artistId || json.id || artistId,
+      name,
+      image: json.image,
+      follower_count: json.follower_count || json.fans,
+      role: json.role || 'Artist',
+    }),
+    songs: rawSongs.map(normalize),
+    albums: (json.topAlbums ?? json.albums ?? []).map(normalizeAlbum),
   }
 }
 

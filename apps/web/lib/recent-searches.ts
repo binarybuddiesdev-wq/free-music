@@ -7,7 +7,8 @@ export function getRecentSearches(): string[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
+    // localStorage is user-editable: keep only well-formed entries
+    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === 'string') : []
   } catch {
     return []
   }
@@ -45,5 +46,7 @@ export function clearRecentSearches(): void {
   if (typeof window === 'undefined') return
   try {
     localStorage.removeItem(STORAGE_KEY)
-  } catch {}
+  } catch {
+    // Storage unavailable (private mode): nothing to clear
+  }
 }
