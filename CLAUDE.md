@@ -1,81 +1,71 @@
-# CLAUDE.md — Claude Code Developer Guide
+# CLAUDE.md
 
-This document contains guidelines, architectural invariants, and verification instructions for Claude Code and Anthropic assistants working on the **Free Music (YouTube Music Clone)** codebase.
+Guidance for Claude Code on **Free Music**, a YouTube Music-style PWA. Stack: Next.js 15 (App Router), React 19, TypeScript (strict), Zustand, TanStack Query, Tailwind CSS v4, JioSaavn for the catalog, LRCLIB for lyrics. pnpm monorepo; the only app is `apps/web`.
 
----
+`AGENTS.md` and `GEMINI.md` carry similar guidance for other assistants. If they disagree with this file, this file wins.
 
-## 1. Quick Start & Verification Commands
+## 1. Commands
 
-All commands should be executed from the repository root:
+Run everything from the repository root.
 
 ```bash
-# Start local development server
-pnpm dev
-
-# Run unit tests (Node.js test runner; every lib/*.test.mjs is picked up automatically)
-pnpm --filter web test
-
-# Run ESLint validation
-pnpm --filter web lint
-
-# Build production bundle
-pnpm --filter web build
+pnpm dev                              # dev server (http://localhost:3000)
+pnpm --filter web test                # unit tests: node --test over lib/*.test.mjs (new files are picked up automatically)
+pnpm --filter web lint                # ESLint, must report 0 warnings
+pnpm --filter web build               # production build + type check
+pnpm --filter web test:e2e            # Playwright against the dev server
+pnpm --filter web test:e2e:offline    # Playwright against a production build with the service worker (builds first)
 ```
 
----
+## 2. Layout
 
-## 2. Invariants & Rules
+| Path | What lives there |
+| --- | --- |
+| `apps/web/app/` | Routes, API routes (`api/search`, `api/lyrics`, `api/video-id`), `globals.css` (design tokens) |
+| `apps/web/components/` | UI. `AudioManager.tsx` owns audio; `audio/` has its hooks (media session, shortcuts) |
+| `apps/web/stores/` | Zustand stores: `player`, `queue`, `library`, `settings`, `ui` |
+| `apps/web/lib/` | Framework-free logic. Files with a `.test.mjs` next to them are unit-tested |
+| `apps/web/public/sw.js` | Hand-written service worker (no build step) |
+| `apps/web/test/` | Test setup: `alias-loader.mjs` (resolves `@/` and extensionless TS imports) |
 
-1. **Global Audio Lifecycle**:
-   - Audio is controlled exclusively by [`apps/web/components/AudioManager.tsx`](file:///C:/teja/coding/free-music/apps/web/components/AudioManager.tsx).
-   - NEVER create `<audio>` elements or `new Audio()` inside page components or UI widgets.
-   - UI components control playback strictly via `usePlayerStore` and `useQueueStore`.
+## 3. Invariants
 
-2. **Theming & Design Tokens**:
-   - Uses Tailwind CSS v4 and semantic CSS variables in [`apps/web/app/globals.css`](file:///C:/teja/coding/free-music/apps/web/app/globals.css).
-   - DO NOT hardcode dark-only colors (`#030303`, `#0f0f0f`, `#1f1f1f`).
-   - Use `var(--bg-base)`, `var(--bg-surface)`, `var(--panel-bg)`, `var(--text-primary)`, `var(--text-secondary)`, `var(--text-tertiary)`, `var(--border)`.
+### Audio
+1. Audio is controlled only by `components/AudioManager.tsx`. Never create `<audio>` or `new Audio()` in pages or widgets; UI drives playback through `usePlayerStore` / `useQueueStore`.
+2. `createMediaElementSource` is called once, in `AudioManager.tsx`, and the element keeps `crossOrigin="anonymous"`. `getAudioAnalyser()` exposes the `AnalyserNode` to `VisualizerCanvas.tsx`.
+3. Start audio only through `playElement()` (`player.store.ts`) so a rejected `play()` cannot leave the UI showing "playing".
+4. Every track change has exactly one owner. After every `await` (recommendations, offline lookup, crossfade completion) re-check the current song/queue before mutating state or advancing. A crossfade is cancelled by pause, backward seek, track change and `ended` (`cancelFade`).
+5. Bitrate: JioSaavn URLs end in `_48.mp4`, `_160.mp4` or `_320.mp4`; switch with `getAudioQualityUrl(url, quality)`, never by hand.
+6. Offline audio lives in IndexedDB (`free_music_db` / `downloaded_songs`, `lib/offline-storage.ts`). `AudioManager` plays it from a blob URL; always revoke the previous blob URL on track change. Writes resolve on transaction commit, not on the request.
 
-3. **Audio Quality Mapping**:
-   - JioSaavn CDN audio URLs end with `_48.mp4`, `_160.mp4`, or `_320.mp4`.
-   - Use [`getAudioQualityUrl(url, quality)`](file:///C:/teja/coding/free-music/apps/web/lib/utils.ts) to switch bitrates based on `settings.store.ts`.
+### Data and API
+7. `searchSongs` is for the search box; `getSectionSongs` is for curated carousels. Never route sections through `searchSongs`' relevance filter.
+8. An upstream failure is an error, not an empty result: library functions throw, routes answer `502` with `Cache-Control: no-store` (`lib/api-guard.ts`). Only a genuine "not found" may be cached.
+9. Client code fetches with `fetchJson` (`lib/fetch-json.ts`, rejects on non-2xx) and builds URLs with `lib/api-urls.ts`. Never `fetch(...).then(r => r.json())` without checking `res.ok`.
+10. User-supplied files are validated completely before any state is written (`lib/library-backup.ts` for backup import).
 
-4. **Search vs. Section Discovery**:
-   - `searchSongs` in [`saavn.ts`](file:///C:/teja/coding/free-music/apps/web/lib/saavn.ts) is for user search box queries.
-   - `getSectionSongs` in [`saavn.ts`](file:///C:/teja/coding/free-music/apps/web/lib/saavn.ts) is for curated discovery carousels.
-   - DO NOT route `getSectionSongs` through `searchSongs` entity relevance filter.
+### UI
+11. Colors come from CSS variables in `app/globals.css`: `--bg-base`, `--bg-surface`, `--bg-elevated`, `--panel-bg`, `--text-primary/secondary/tertiary`, `--border`. The expanded player's artwork panel uses the theme-independent `--media-*` tokens. Do not hardcode dark-only colors (`#030303`, `#0f0f0f`, `#1f1f1f`).
+12. Font sizes are `rem` (the Settings font-size choice changes the root size). No pixel `fontSize`; the lyrics size is the one user-controlled exception.
+13. The mini player is fixed at the bottom: reserve space with `var(--player-inset)`, never a literal `67`.
+14. Keyboard: handlers on clickable rows use `onEnterSpace`, which ignores keys bubbling from nested controls. Global shortcuts skip interactive targets and already-handled events.
 
-5. **PWA Polyfill**:
-   - Always preserve `if (typeof (globalThis as any).self === 'undefined') (globalThis as any).self = globalThis` at the top of [`apps/web/next.config.ts`](file:///C:/teja/coding/free-music/apps/web/next.config.ts).
+### Platform
+15. Keep this guard at the top of `next.config.ts`: `if (typeof (globalThis as any).self === 'undefined') (globalThis as any).self = globalThis`.
+16. The service worker never touches `/api/`, range requests or audio files. Change its caching rules or `SHELL_URLS` → bump `CACHE_VERSION` in `public/sw.js`.
 
-6. **Client-Side Offline Storage (IndexedDB)**:
-   - Powered by [`offline-storage.ts`](file:///C:/teja/coding/free-music/apps/web/lib/offline-storage.ts) with DB `free_music_db` and store `downloaded_songs`.
-   - `AudioManager.tsx` checks `getOfflineSong` for offline blob URLs (`URL.createObjectURL(blob)`). Always revoke old blob URLs on track changes.
+## 4. Code conventions
 
-7. **Web Audio Visualizer**:
-   - Web Audio `createMediaElementSource` is called only once on the HTMLAudioElement in `AudioManager.tsx`.
-   - The `<audio>` element has `crossOrigin="anonymous"`.
-   - `getAudioAnalyser()` returns the active `AnalyserNode` for [`VisualizerCanvas.tsx`](file:///C:/teja/coding/free-music/apps/web/components/player/VisualizerCanvas.tsx).
+- No `any`; use `unknown` and narrow. Empty `catch {}` blocks need a comment saying why ignoring is safe.
+- Pure modules imported by tests (`lib/*.ts`) use relative imports only and no browser or React runtime imports. Erasable TypeScript only (no `enum`, no constructor parameter properties) because Node strips types.
+- Unit tests import the real modules. Never re-implement the logic under test inside the test file.
+- Keep pure logic in `lib/`, not inside components. Components stay thin.
 
-8. **Playback Transitions**:
-   - Every track change has exactly ONE owner. Async work (recommendation fetches, crossfade completion, offline lookups) must re-check the current song/queue after every `await` before mutating state or advancing.
-   - Cancel a crossfade on pause, backward seek, track change and `ended` (`cancelFade` in `AudioManager.tsx`).
-   - Start audio only through `playElement()` (player store) so a rejected `play()` can never leave the UI "playing".
+## 5. Before finishing a task
 
-9. **API Contracts**:
-   - Upstream failure is an error, not an empty result: library functions throw, routes answer `502` with `Cache-Control: no-store` (`lib/api-guard.ts`). Only a genuine "not found" may be cached.
-   - Client code fetches through `fetchJson` (`lib/fetch-json.ts`) and builds URLs with `lib/api-urls.ts`; never `fetch(...).then(r => r.json())` without checking `res.ok`.
-   - User-supplied files (backup import) are validated in full by `lib/library-backup.ts` before any state is written.
+1. `pnpm --filter web test`: all pass.
+2. `pnpm --filter web lint`: zero warnings.
+3. `pnpm --filter web build`: succeeds.
+4. For UI, player or service-worker changes also run `pnpm --filter web test:e2e` (and `test:e2e:offline` for service-worker or offline changes).
 
-10. **Testing**:
-   - Unit tests import the REAL modules (`test/alias-loader.mjs` resolves `@/` and extensionless TS imports). Never re-implement the logic under test inside the test file.
-   - Pure modules (`lib/*.ts` imported by tests) may only use relative imports; type-only imports are erased, runtime ones need no extension thanks to the loader.
-
----
-
-## 3. Verification Protocol
-
-Before completing any task:
-1. Run `pnpm --filter web test` (Must pass 100%).
-2. Run `pnpm --filter web lint` (Must have 0 warnings/errors).
-3. Run `pnpm --filter web build` (Must succeed).
+Report what you did not verify (for example live YouTube or CDN behaviour) instead of implying it was checked.
