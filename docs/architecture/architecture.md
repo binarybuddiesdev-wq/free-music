@@ -1,4 +1,4 @@
-# YouTube Music Clone — Architecture Guide
+# Free Music — Architecture Guide
 
 This guide provides a comprehensive technical overview of the system architecture, technology stack, component hierarchy, data flow pipelines, and state management models.
 
@@ -14,7 +14,7 @@ graph TD
     NextServer["Next.js 15 Server (Route Handlers)"]
     JioSaavn["JioSaavn API (Direct CDN)"]
     LRCLIB["LRCLIB API (Lyrics)"]
-    YouTube["YouTube Suggest & Data API"]
+    YouTube["YouTube: Data API, suggest, IFrame player"]
     Cache["Service Worker (hand-written sw.js)"]
 
     Client -->|App shell, static assets, images| Cache
@@ -32,8 +32,19 @@ graph TD
 - **Data Fetching & Cache**: [TanStack React Query v5](https://tanstack.com/query/latest) with request deduplication and abort signals.
 - **Drag and Drop**: [@dnd-kit/core](https://dndkit.com/) and `@dnd-kit/sortable` for queue reordering.
 - **Cryptography**: [CryptoJS](https://cryptojs.gitbook.io/) for DES decryption of JioSaavn media URLs.
-- **PWA & Offline**: a hand-written service worker (`public/sw.js`, no build step) for the app shell and static assets, plus IndexedDB for offline audio downloads.
-- **Audio Processing**: HTML5 Audio + Web Audio API (`AudioContext`, `AnalyserNode`) for 64-band real-time visualizer canvas rendering.
+- **PWA & Offline**: a hand-written service worker (`public/sw.js`, no build step) for the app shell, visited pages, App Router route data and static assets, plus IndexedDB for offline audio and cover-art downloads.
+- **Audio Processing**: HTML5 Audio + Web Audio API (`AudioContext`, 10-band `BiquadFilterNode` equalizer, `AnalyserNode`) for the 32-bar real-time visualizer.
+- **Video**: the YouTube IFrame Player API, wrapped by `components/player/VideoPlayer.tsx` and loaded through `lib/youtube-iframe.ts`.
+
+### Data Sources
+
+The app does **not** use the YouTube Music API.
+
+| Source | Used for |
+|---|---|
+| JioSaavn (unofficial `api.php`) | Catalog and audio streams (48 / 160 / 320 kbps); decrypted server-side in `lib/saavn.ts`, audio streamed from the JioSaavn CDN |
+| LRCLIB | Time-synced and plain lyrics |
+| YouTube | Video-ID matching (`lib/youtube.ts`: Data API v3 with `YOUTUBE_API_KEY`, else a results-page lookup), the embedded video player, and suggestion-based typo fallback |
 
 ---
 
@@ -62,8 +73,9 @@ free-music/
 │       │       └── health/route.ts      # Uptime probe (no-store)
 │       ├── components/                  # React UI Components
 │       │   ├── AudioManager.tsx         # Global HTML5 audio & Web Audio controller
+│       │   ├── audio/                   # useMediaSession and useKeyboardShortcuts hooks used by AudioManager
 │       │   ├── layout/                  # Header, Sidebar, MainShell
-│       │   ├── player/                  # MiniPlayer, ExpandedPlayer, VisualizerCanvas, LyricsPanel, QueueDrawer
+│       │   ├── player/                  # MiniPlayer, ExpandedPlayer, VideoPlayer, VisualizerCanvas, LyricsPanel, QueueDrawer
 │       │   ├── home/                    # Carousels, MoodChips, ForYouSection, QuickPicksSection
 │       │   ├── search/                  # AlbumCard, ArtistCard, PlaylistCard
 │       │   └── ui/                      # ContextMenu, Toast notifications
@@ -74,10 +86,14 @@ free-music/
 │       │   ├── recommendations.ts       # Radio / autoplay recommendation merging
 │       │   ├── lrclib.ts, lyrics-sync.ts # LRCLIB client and synced-lyrics line logic
 │       │   ├── youtube.ts               # YouTube video matcher & suggest client
+│       │   ├── youtube-iframe.ts        # YouTube IFrame API loader and typings
 │       │   ├── offline-storage.ts       # IndexedDB audio blob storage & byte stats
 │       │   ├── queue-logic.ts, player-logic.ts, session.ts # Pure playback/queue/session logic behind the stores
 │       │   ├── home-feed.ts, detail-queries.ts, api-urls.ts # Home feed assembly and shared query/URL builders
 │       │   ├── settings-persist.ts, dedup-storage.ts, languages.ts, recent-searches.ts # Persistence and settings helpers
+│       │   ├── api-guard.ts, fetch-json.ts # Route rate-limit/cache/502 contract; client fetch that rejects on non-2xx
+│       │   ├── library-backup.ts        # Full validation of an imported library backup
+│       │   ├── radio.ts, search-pages.ts # Radio queue building; paginated search merging
 │       │   ├── security.ts, rate-limiter.ts, logger.ts # Input sanitizers, per-IP limiter, logging
 │       │   ├── utils.ts                 # Time formatters, quality URL transform, image sizing
 │       │   └── *.test.mjs               # Node test runner unit tests
@@ -87,7 +103,8 @@ free-music/
 │       │   ├── library.store.ts         # Liked songs, custom user playlists
 │       │   ├── settings.store.ts        # Language, audio quality, autoplay, theme, lyricsOffset
 │       │   └── ui.store.ts              # Sidebar & modal open states
-│       ├── e2e/                         # Playwright end-to-end specs
+│       ├── e2e/                         # Playwright specs (dev suite) and *.prod.spec.ts (offline suite, production build)
+│       ├── test/                        # Unit-test loader (alias-loader.mjs, register.mjs)
 │       ├── public/                      # PWA assets: icons, manifest.json, offline.html, sw.js
 │       ├── vercel.json                  # Vercel config (project Root Directory = apps/web)
 │       ├── next.config.ts               # Security headers / CSP, sw.js cache headers, self polyfill
@@ -100,10 +117,12 @@ free-music/
 ├── .github/                             # CI workflow, issue and PR templates
 ├── AGENTS.md                            # AI onboarding: domain notes, points to CLAUDE.md
 ├── GEMINI.md                            # Gemini / Antigravity pointer to CLAUDE.md
-├── CLAUDE.md                            # Claude Code AI guide
+├── CLAUDE.md                            # Single source of truth for AI assistants (rules, invariants)
 ├── CONTRIBUTING.md                      # Human & AI contributor guidelines
 ├── SECURITY.md                          # Security reporting policy
 ├── LICENSE                              # MIT License
+├── playwright.config.ts                 # E2E against the dev server (:3005)
+├── playwright.offline.config.ts         # Offline E2E against a production build (:3006)
 ├── pnpm-workspace.yaml                  # Workspace definition (apps/*)
 └── package.json                         # Root scripts (dev, build, test, lint, test:e2e)
 ```
@@ -157,6 +176,14 @@ sequenceDiagram
     Route-->>Header: JSON results matching "Abhilasha" (Telugu)
 ```
 
+### 3.3 Video Mode Hand-off
+
+`VideoPlayer` embeds the YouTube IFrame player. While a video plays it polls the player every 500 ms and mirrors position and duration into `player.store` (`savedTimeForVideo`, `progress`, `duration`). Leaving video mode (switching to audio, pause, sleep timer, media keys) hands that position to the audio element, so playback resumes where the video stopped. When the video ends, `next()` advances the queue like an audio track.
+
+### 3.4 Error Contract
+
+Upstream failures are errors, never empty results: library functions throw, route handlers answer `502` with `Cache-Control: no-store` (`lib/api-guard.ts`), and only a genuine "not found" may be cached. Client code fetches through `fetchJson`, which rejects on non-2xx responses, so React Query surfaces a real error state.
+
 ---
 
 ## 4. State Management Architecture (Zustand Stores)
@@ -173,22 +200,16 @@ The application uses **Zustand** stores scoped to specific functional domains:
 
 All persisted stores write through a de-duplicating storage wrapper (`lib/dedup-storage.ts`) that skips redundant writes. Queue invariants (`qIndex` always indexes the active list) live in the pure `lib/queue-logic.ts`.
 
----|---|---|---|
-| `player.store` | `stores/player.store.ts` | `currentSong`, `isPlaying`, `currentTime`, `duration`, `volume`, `isMuted`, `isExpanded`, `loopMode` | Memory (session) |
-| `queue.store` | `stores/queue.store.ts` | `queue`, `currentIndex`, `history`, `isShuffled`, `originalQueue`, reorder actions, `appendSongs` | `localStorage` |
-| `library.store` | `stores/library.store.ts` | `favorites`, `playlists`, `addSongToPlaylist`, `removePlaylist`, `toggleFavorite` | `localStorage` |
-| `settings.store` | `stores/settings.store.ts` | `language`, `audioQuality` (48k/160k/320k), `theme`, `autoplay`, `lyricsOffset` | `localStorage` |
-| `ui.store` | `stores/ui.store.ts` | `sidebarOpen`, `queueDrawerOpen`, `activeModal` | Memory (session) |
-
 ---
 
 ## 5. PWA & Offline Caching Architecture
 
-The service worker is a hand-written file, [`public/sw.js`](../../apps/web/public/sw.js), registered from `components/providers.tsx`. It has no build step; `next.config.ts` serves it with `Cache-Control: no-cache` so updates ship immediately. Bump `CACHE_VERSION` in `sw.js` whenever the caching rules or `SHELL_URLS` change; old caches are deleted on `activate`.
+The service worker is a hand-written file, [`public/sw.js`](../../apps/web/public/sw.js), registered from `components/providers.tsx`. It has no build step; `next.config.ts` serves it with `Cache-Control: no-cache` so updates ship immediately. Bump `CACHE_VERSION` in `sw.js` (currently `v3`) whenever the caching rules or `SHELL_URLS` change; old caches are deleted on `activate`.
 
 | Request | Strategy | Cache |
 |---|---|---|
 | Navigations | Network first, falls back to the cached page, then `/offline.html` (max 50 pages) | `fm-shell-*` |
+| App Router route data (`RSC: 1` fetches during client navigation) | Network first, falls back to the last payload of the same kind (max 50). Router prefetches are stored under a separate key because they can be partial | `fm-route-data-*` |
 | `/_next/static/*` | Cache first | `fm-static-*` |
 | Google Fonts | Stale-while-revalidate | `fm-static-*` |
 | Same-origin images | Stale-while-revalidate (max 200 entries) | `fm-images-*` |
@@ -208,6 +229,7 @@ Audio is intentionally not cached by the service worker. Offline songs live in I
 - **Record Schema**:
   - `id`: Unique track PID string.
   - `title`, `artist`, `album`, `duration`, `image`, `language`, `year`: Cached track metadata.
+  - `imageData`: Cover art saved with the audio as a `data:` URL (best effort, max 400 KB) so downloads still show artwork offline. `recordToSong` prefers it over the CDN URL.
   - `blob`: Raw audio binary `Blob` downloaded at user-selected audio quality.
   - `fileSize`: Exact byte length of audio stream.
   - `downloadedAt`: Timestamp for chronological sorting.
@@ -233,7 +255,7 @@ graph LR
     Audio["HTML5 <audio> (crossOrigin=anonymous)"]
     Context["AudioContext"]
     Source["MediaElementAudioSourceNode"]
-    Analyser["AnalyserNode (fftSize=128)"]
+    Analyser["AnalyserNode (fftSize=64)"]
     Canvas["VisualizerCanvas.tsx (requestAnimationFrame)"]
     Destination["context.destination (Speakers)"]
 
@@ -248,7 +270,7 @@ graph LR
    - `AudioContext.createMediaElementSource(audioRef.current)` routes audio into an `AnalyserNode` before sending it to `ctx.destination`.
    - The graph connection is idempotent and protected against multiple `createMediaElementSource` calls on the same element.
 2. **Frequency Rendering**:
-   - `AnalyserNode` uses `fftSize = 128` (giving 64 frequency bins, rendering 32 symmetric dual-channel bars).
+   - `AnalyserNode` uses `fftSize = 64` (32 frequency bins), rendered as 32 bars by default (`barCount`).
    - Dynamic canvas sizing adjusts to container width while respecting device pixel ratio.
    - Smooth animated falloff bars use CSS variable gradients (`var(--accent)` to `var(--text-secondary)`).
 
@@ -270,10 +292,11 @@ graph LR
 
 - **LRCLIB Client Integration**: Queries `/api/lyrics?title=...&artist=...&duration=...` for timestamped lyrics formatted as `[mm:ss.xx] line`.
 - **Interactive Offset Sync**:
-  - Stored in `settings.store.ts` (`lyricsOffset: number` in seconds).
+  - Stored in `settings.store.ts` (`lyricsOffset: number` in seconds), clamped to ±5 s in 0.1 s precision by `clampLyricsOffset`.
   - Adjusted via toolbar buttons in [`LyricsPanel.tsx`](../../apps/web/components/player/LyricsPanel.tsx):
     - `[-0.5s]`: Nudge lyrics forward if they lag behind the vocal track.
     - `[Reset]`: Reset offset to 0.0s.
+    - `[+0.5s]`: Nudge lyrics back if they run ahead of the vocal track.
   - Active line detection calculates `currentTime + lyricsOffset` to highlight the current line with autoscroll.
 
 ---
@@ -284,7 +307,7 @@ graph LR
 graph TD
     Client["Client / Attacker Request"]
     Headers["HTTP Security Headers (CSP, HSTS, X-Frame-Options)"]
-    RateLimiter["Sliding Window Rate Limiter (60 req/min/IP)"]
+    RateLimiter["Sliding Window Rate Limiter (per IP and route)"]
     Sanitizer["Input Sanitizer & Boundary Check (Anti-XSS / Anti-ReDoS)"]
     Handler["Next.js Route Handlers & Upstream APIs"]
 
@@ -304,7 +327,7 @@ graph TD
    - `Permissions-Policy`: Restricts device sensor and hardware access (camera, microphone, payment, geolocation).
 2. **API Abuse & DoS Protection**:
    - In-memory sliding window rate limiter in [`apps/web/lib/rate-limiter.ts`](../../apps/web/lib/rate-limiter.ts) tracking client IP.
-   - Throttles requests per IP with automatic 429 response, `Retry-After` headers, and LRU/FIFO memory capping at 50,000 entries (<5MB heap footprint under DDoS).
+   - Limits per IP per minute: search 60, typeahead suggestions 120, lyrics 45, video-id 45. Over the limit: automatic 429 response, `Retry-After` headers, and LRU/FIFO memory capping at 50,000 entries (<5MB heap footprint under DDoS).
 3. **Input Sanitization & Injection Defense**:
    - Implemented in [`apps/web/lib/security.ts`](../../apps/web/lib/security.ts).
    - Strips null bytes (`\0`), control characters, and script tags (`<script>`, `javascript:`).
@@ -375,15 +398,16 @@ The codebase enforces a two-tier automated testing pyramid ensuring rock-solid s
 
 ```mermaid
 graph TD
-    subgraph E2E["Tier 2: Playwright End-to-End Suite (16 specs x Desktop and Mobile Chrome)"]
+    subgraph E2E["Tier 2: Playwright End-to-End (16 tests x Desktop and Mobile Chrome, plus a production offline suite)"]
         P1["Navigation & Shell Flow (Home, Explore, Library, Settings, 404)"]
         P2["Audio Player & Controls (Shortcuts, Scrubber, Queue)"]
         P3["Search Intelligence (Debounce, Suggestions, Filters)"]
         P4["Settings & Theme (Dark, Light, Pure Black, Audio Quality)"]
-        P5["PWA & Offline (Manifest, Service Worker, Health Probes)"]
+        P5["PWA (Manifest, Offline Page, Health Probes, Robots)"]
+        P6["Offline on a production build (Service Worker, Route Data Cache, Offline Navigation)"]
     end
 
-    subgraph Unit["Tier 1: Native Node Test Runner (pure logic and parsers)"]
+    subgraph Unit["Tier 1: Native Node Test Runner (176 tests in 31 files; real modules, no re-implemented logic)"]
         U1["Stores Logic (Player, Queue, Library, Settings)"]
         U2["API & Security (Rate Limiting, Sanitization, Memory Cap)"]
         U3["Saavn Parser (DES Decryption, Normalization, Artwork)"]
@@ -403,6 +427,9 @@ pnpm --filter web test
 
 # Run Playwright E2E browser tests (starts its own dev server on :3005)
 pnpm --filter web test:e2e
+
+# Run the offline / service-worker tests (production build on :3006; builds first)
+pnpm --filter web test:e2e:offline
 
 # Run ESLint validation (must be 0 errors, 0 warnings)
 pnpm --filter web lint

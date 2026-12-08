@@ -1,6 +1,6 @@
 # Music App — Research Findings & Architecture Decisions
 
-> Status: Verified research (all API tests run live on 2026-09-04)
+> Status: Historical research snapshot (all API tests run live on 2026-09-04). It records options that were evaluated, not the shipped design. **What shipped:** JioSaavn for the catalog and audio, LRCLIB for lyrics, and YouTube only for video matching, suggestions and the embedded player. The InnerTube / `youtubei.js` route below was **not** adopted. See [`architecture.md`](../architecture/architecture.md) for the current design.
 > Goal: A free, ad-free music web app — Telugu-first (old classics → latest releases), multi-language selectable, with synced lyrics and audio/video toggle.
 
 ---

@@ -40,7 +40,7 @@ This specification introduces three core YouTube Music features:
 ## 3. Feature 2: Offline Downloads
 
 ### Requirements & Behavior
-- Create an IndexedDB utility [`apps/web/lib/offline-storage.ts`](file:///C:/teja/coding/free-music/apps/web/lib/offline-storage.ts) managing an object store named `downloaded_songs`:
+- Create an IndexedDB utility [`apps/web/lib/offline-storage.ts`](../../../apps/web/lib/offline-storage.ts) managing an object store named `downloaded_songs`:
   - Stores: `{ id, song: Song, blob: Blob, downloadedAt: number, sizeBytes: number }`.
   - Functions:
     - `saveOfflineSong(song: Song): Promise<boolean>`: Fetches `song.downloadUrl` as `blob()`, stores into IndexedDB with metadata.

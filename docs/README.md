@@ -4,6 +4,8 @@ Welcome to the internal engineering documentation directory for the **Free Music
 
 This directory houses technical specifications, architectural designs, step-by-step implementation plans, initial API research findings, and retrospective audits generated through AI-assisted workflows and engineering best practices.
 
+> **Which documents are current?** `CLAUDE.md`, `docs/architecture/architecture.md` and `docs/features/features.md` are maintained and reflect the code. Everything under `docs/superpowers/` and `docs/research/` is a point-in-time record of how a feature was planned or evaluated; it is kept for history and may describe approaches that were later replaced (for example Workbox, which the hand-written service worker superseded).
+
 ---
 
 ## Directory Organization
@@ -17,7 +19,8 @@ docs/
 ├── features/                          # Feature index and catalog
 │   └── features.md                    # Complete feature inventory & state matrix
 ├── research/                          # Foundational API discovery & verification research
-│   └── music-app-research.md          # JioSaavn API analysis, CORS verification & prototype findings
+│   └── music-app-research.md          # Historical API research snapshot (what was evaluated vs. what shipped)
+├── code-review-2026-10-08.md          # Codebase audit and the status of every finding
 └── superpowers/                       # Structured feature specifications and plans
     ├── specs/                         # Product requirements & design specs
     │   ├── 2026-09-04-ytm-clone-design.md
@@ -56,9 +59,9 @@ Every major feature begins with an exhaustive design specification document outl
 4. **Verification Protocol**: Automated unit test cases, visual checks, and edge case coverage.
 
 ### Key Specifications:
-- **[`2026-09-27-visualizer-radio-lyrics.md`](superpowers/specs/2026-09-27-visualizer-radio-lyrics.md)**: Real-time 64-band Web Audio Analyser visualizer, one-click continuous song radio, and interactive lyrics sync offset toolbar.
+- **[`2026-09-27-visualizer-radio-lyrics.md`](superpowers/specs/2026-09-27-visualizer-radio-lyrics.md)**: Real-time Web Audio Analyser visualizer (shipped as 32 bars), one-click continuous song radio, and interactive lyrics sync offset toolbar.
 - **[`2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md`](superpowers/specs/2026-09-21-continuous-autoplay-offline-downloads-recent-searches.md)**: Zero-gap continuous queue prefetching, IndexedDB audio blob storage, and recent search history.
-- **[`2026-09-21-pwa-full-offline-design.md`](superpowers/specs/2026-09-21-pwa-full-offline-design.md)**: Service worker configuration, Workbox range requests for audio scrubbing, and offline fallback shell.
+- **[`2026-09-21-pwa-full-offline-design.md`](superpowers/specs/2026-09-21-pwa-full-offline-design.md)**: Original service worker design (planned with Workbox; superseded by the hand-written `public/sw.js`, see architecture.md section 5).
 - **[`2026-09-21-search-filters-design.md`](superpowers/specs/2026-09-21-search-filters-design.md)**: Typo tolerance, phonetic normalizer, multi-stage fallback, and category filtering (Songs, Albums, Artists, Playlists).
 
 ---

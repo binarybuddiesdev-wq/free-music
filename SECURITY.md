@@ -15,7 +15,7 @@ The following versions of Free Music are currently actively maintained with secu
 Free Music is built according to **OWASP Top 10** guidelines and defense-in-depth security principles.
 
 ### 1. HTTP Security Headers
-Configured globally in [`next.config.ts`](file:///C:/teja/coding/free-music/apps/web/next.config.ts) across all application routes and assets:
+Configured globally in [`next.config.ts`](apps/web/next.config.ts) across all application routes and assets:
 
 - **Content-Security-Policy (CSP)**:
   - `default-src 'self'`
@@ -40,12 +40,14 @@ Configured globally in [`next.config.ts`](file:///C:/teja/coding/free-music/apps
 ---
 
 ### 2. API Rate Limiting & Denial-of-Service (DoS) Protection
-Implemented via [`apps/web/lib/rate-limiter.ts`](file:///C:/teja/coding/free-music/apps/web/lib/rate-limiter.ts):
+Implemented via [`apps/web/lib/rate-limiter.ts`](apps/web/lib/rate-limiter.ts):
 
 - **Sliding-Window Rate Limiting**:
-  - `/api/search`: 60 requests per minute per IP address.
+  - `/api/search`: 60 requests per minute per IP address (120 for typeahead suggestions).
   - `/api/lyrics`: 45 requests per minute per IP address.
   - `/api/video-id`: 45 requests per minute per IP address.
+- **Failure Handling**:
+  - Upstream failures answer HTTP `502` with `Cache-Control: no-store`, so an outage is never cached or served as an empty result (`lib/api-guard.ts`).
 - **Automated Response Headers**:
   - Transmits standard `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers.
   - Upon exceeding thresholds, responds with HTTP `429 Too Many Requests` and a dynamic `Retry-After` header.
@@ -55,7 +57,7 @@ Implemented via [`apps/web/lib/rate-limiter.ts`](file:///C:/teja/coding/free-mus
 ---
 
 ### 3. Input Sanitization & Injection Defense
-Implemented via [`apps/web/lib/security.ts`](file:///C:/teja/coding/free-music/apps/web/lib/security.ts):
+Implemented via [`apps/web/lib/security.ts`](apps/web/lib/security.ts):
 
 - **XSS & Code Injection Neutralization**:
   - Strips null bytes (`\0`), control characters (ASCII 0–31), script tags (`<script>`), and pseudo-protocol URIs (`javascript:`, `data:text/html`).
