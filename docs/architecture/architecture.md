@@ -98,8 +98,8 @@ free-music/
 │   ├── features/features.md             # Comprehensive feature catalog
 │   └── superpowers/{plans,specs}/       # Implementation plans and feature specs
 ├── .github/                             # CI workflow, issue and PR templates
-├── AGENTS.md                            # Universal AI developer onboarding guide
-├── GEMINI.md                            # Gemini / Antigravity AI guide
+├── AGENTS.md                            # AI onboarding: domain notes, points to CLAUDE.md
+├── GEMINI.md                            # Gemini / Antigravity pointer to CLAUDE.md
 ├── CLAUDE.md                            # Claude Code AI guide
 ├── CONTRIBUTING.md                      # Human & AI contributor guidelines
 ├── SECURITY.md                          # Security reporting policy

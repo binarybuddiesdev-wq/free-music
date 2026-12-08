@@ -77,7 +77,8 @@ Implementation plans break down specifications into granular, testable tasks fol
 
 - **[`features.md`](file:///C:/teja/coding/free-music/features.md)**: Comprehensive user-facing catalog of all features in the app.
 - **[`ARCHITECTURE.md`](file:///C:/teja/coding/free-music/ARCHITECTURE.md)**: Monorepo architecture, Web Audio graph, PWA caching strategies, and Zustand state flow.
-- **[`AGENTS.md`](file:///C:/teja/coding/free-music/AGENTS.md)**: System guide and invariants for all AI models (Gemini, Claude, Cursor, Copilot).
-- **[`GEMINI.md`](file:///C:/teja/coding/free-music/GEMINI.md)**: Specific prompt guidelines and execution patterns for Gemini / Antigravity agents.
+- **[`CLAUDE.md`](../CLAUDE.md)**: Single source of truth for every AI assistant: commands, layout, architectural invariants, conventions and the verification checklist.
+- **[`AGENTS.md`](../AGENTS.md)**: Domain notes (search vs. discovery, autoplay, lyrics, offline); points to `CLAUDE.md` for the rules.
+- **[`GEMINI.md`](../GEMINI.md)**: Short pointer for Gemini / Antigravity agents.
 - **[`CLAUDE.md`](file:///C:/teja/coding/free-music/CLAUDE.md)**: Guidelines for Anthropic Claude Code assistants.
 - **[`CONTRIBUTING.md`](file:///C:/teja/coding/free-music/CONTRIBUTING.md)**: Code contribution standards and pull request workflows.
