@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import './globals.css'
 import './modern.css'
+import './studio.css'
+import { StudioFX } from '@/components/ui/StudioFX'
 import { Providers } from '@/components/providers'
 import { Header } from '@/components/layout/Header'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -72,12 +74,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   document.documentElement.setAttribute('data-theme', theme);
                   var fs = s && s.state && s.state.fontSize ? s.state.fontSize : 'medium';
                   document.documentElement.dataset.fontSize = fs;
-                  var ui = s && s.state && s.state.uiMode === 'legacy' ? 'legacy' : 'modern';
+                  var um = s && s.state && s.state.uiMode;
+                  var ui = um === 'legacy' || um === 'modern' || um === 'studio' ? um : 'studio';
                   document.documentElement.setAttribute('data-ui', ui);
-                  if (ui === 'modern') {
+                  if (ui !== 'legacy') {
                     var l = document.createElement('link');
                     l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
-                    l.href = '/fonts/plus-jakarta-sans-latin.woff2';
+                    l.href = ui === 'studio' ? '/fonts/space-grotesk-latin.woff2' : '/fonts/plus-jakarta-sans-latin.woff2';
                     document.head.appendChild(l);
                   }
                   document.documentElement.setAttribute('data-font-size', fs);
@@ -93,6 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <AudioManager />
           <ArtworkTint />
+          <StudioFX />
           {/* Full-width fixed header (YTM style) */}
           <Suspense>
             <Header />

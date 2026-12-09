@@ -5,6 +5,7 @@ import { normalizeUiMode, uiModeFromSettingsJson, DEFAULT_UI_MODE } from './ui-m
 test('known modes pass through, everything else becomes the default', () => {
   assert.equal(normalizeUiMode('legacy'), 'legacy')
   assert.equal(normalizeUiMode('modern'), 'modern')
+  assert.equal(normalizeUiMode('studio'), 'studio')
   for (const bad of [undefined, null, '', 'Modern', 'classic', 3, {}]) assert.equal(normalizeUiMode(bad), DEFAULT_UI_MODE)
 })
 

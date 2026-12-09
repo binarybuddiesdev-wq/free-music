@@ -5,14 +5,21 @@
  *
  * Pure module: no imports (unit-tested with node --test).
  */
-export type UiMode = 'legacy' | 'modern'
+export type UiMode = 'legacy' | 'modern' | 'studio'
 
-export const UI_MODES: readonly UiMode[] = ['modern', 'legacy']
-export const DEFAULT_UI_MODE: UiMode = 'modern'
+export const UI_MODES: readonly UiMode[] = ['studio', 'modern', 'legacy']
+
+/** Names shown in Settings > Interface. To add an interface: extend UiMode, UI_MODES, this map and ship a stylesheet scoped to its data-ui. */
+export const UI_MODE_LABELS: Record<UiMode, string> = {
+  studio: 'Studio (3D)',
+  modern: 'Modern (glass)',
+  legacy: 'Legacy (original)',
+}
+export const DEFAULT_UI_MODE: UiMode = 'studio'
 
 /** Anything stored by hand or by an older version that is not a known mode falls back to the default. */
 export function normalizeUiMode(value: unknown): UiMode {
-  return value === 'legacy' || value === 'modern' ? value : DEFAULT_UI_MODE
+  return value === 'legacy' || value === 'modern' || value === 'studio' ? value : DEFAULT_UI_MODE
 }
 
 /** Reads the mode out of the raw persisted settings JSON (what the pre-paint script sees). */

@@ -1,0 +1,410 @@
+/*
+ * STUDIO — a tactile, three-dimensional interface.
+ *
+ * Everything is scoped to html[data-ui="studio"]; Legacy (globals.css) and Modern (modern.css) are untouched.
+ *
+ * Idea: the app is a piece of hardware on a desk. Surfaces are physical slabs lit from above-left
+ * (raised = light edge on top, shadow below; the search field is sunken into the panel). The sidebar is a
+ * floating dock, the player is a deck with a spinning record, every song card is a sleeve with a record
+ * that slides out and tilts toward your pointer (StudioFX.tsx). One signal colour (orange) is reserved for
+ * the thing you act on; the playing artwork tints the room (--tint). Dark = charcoal workshop,
+ * light = warm paper studio, both with the same depth model.
+ */
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/fonts/space-grotesk-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── Tokens (dark: charcoal workshop) ──────────────────────────────────────── */
+html[data-ui="studio"],
+html[data-ui="studio"] body {
+  --bg-base: #121110;
+  --bg-surface: #1c1a18;
+  --bg-elevated: #26231f;
+  --panel-bg: rgba(255, 240, 220, .06);
+  --border: rgba(255, 240, 220, .09);
+  --text-primary: #f6f1ea;
+  --text-secondary: rgba(246, 241, 234, .74);
+  --text-tertiary: rgba(246, 241, 234, .58);
+  --scrollbar-thumb: rgba(255, 150, 90, .3);
+  --scrollbar-thumb-hover: rgba(255, 150, 90, .55);
+  --scrollbar-track: rgba(255, 240, 220, .05);
+
+  --accent: #ff6a2b;
+  --accent-strong: #e8470f;
+  --accent-focus: #ffa57a;
+  --accent-grad: linear-gradient(180deg, #ff9558 0%, #ff6a2b 52%, #ec4c12 100%);
+  --on-accent: #1a0b02;
+
+  /* Physical light: top-left. raise = lifted slab, sunk = pressed into the panel */
+  --raise: inset 0 1px 0 rgba(255, 240, 220, .09), inset 0 -1px 0 rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .5), 0 10px 22px rgba(0, 0, 0, .38);
+  --raise-lg: inset 0 1px 0 rgba(255, 240, 220, .12), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 2px 4px rgba(0, 0, 0, .5), 0 26px 50px rgba(0, 0, 0, .55);
+  --sunk: inset 0 2px 7px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 240, 220, .05);
+  --btn-glow: 0 8px 18px rgba(255, 90, 30, .32);
+  --dot: rgba(255, 240, 220, .045);
+  --radius-card: 22px;
+
+  /* The floating deck is taller than the legacy bar: everything reserves space with this */
+  --player-inset: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Tokens (light: warm paper studio) ─────────────────────────────────────── */
+html[data-ui="studio"][data-theme="light"],
+html[data-ui="studio"][data-theme="light"] body {
+  --bg-base: #e7e2d9;
+  --bg-surface: #f0ece4;
+  --bg-elevated: #f8f5ef;
+  --panel-bg: rgba(70, 45, 20, .06);
+  --border: rgba(70, 45, 20, .13);
+  --text-primary: #1e1a15;
+  --text-secondary: rgba(30, 26, 21, .76);
+  --text-tertiary: rgba(30, 26, 21, .62);
+  --scrollbar-thumb: rgba(190, 80, 20, .3);
+  --scrollbar-thumb-hover: rgba(190, 80, 20, .55);
+  --scrollbar-track: rgba(70, 45, 20, .06);
+
+  --accent: #d9420a;
+  --accent-strong: #b53407;
+  --accent-focus: #d9420a;
+  --accent-grad: linear-gradient(180deg, #f2692f 0%, #de4a12 55%, #c43a08 100%);
+  --on-accent: #fff;
+
+  --raise: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(90, 60, 25, .12), 0 1px 2px rgba(90, 60, 25, .18), 0 10px 22px rgba(90, 60, 25, .16);
+  --raise-lg: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(90, 60, 25, .14), 0 2px 4px rgba(90, 60, 25, .2), 0 26px 46px rgba(90, 60, 25, .24);
+  --sunk: inset 0 2px 6px rgba(90, 60, 25, .22), inset 0 -1px 0 rgba(255, 255, 255, .8);
+  --btn-glow: 0 8px 18px rgba(217, 66, 10, .3);
+  --dot: rgba(70, 45, 20, .07);
+}
+
+/* ── Room: charcoal/paper with a pegboard dot grid and a glow from the playing artwork ── */
+html[data-ui="studio"] body { background: transparent; }
+html[data-ui="studio"] #main-shell,
+html[data-ui="studio"] main { background: transparent; }
+html[data-ui="studio"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 18% -5%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%),
+    radial-gradient(var(--dot) 1.2px, transparent 1.4px) 0 0 / 24px 24px,
+    var(--bg-base);
+}
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #ff6a2b; }
+html[data-ui="studio"] { transition: --tint 1s ease; caret-color: var(--accent); accent-color: var(--accent); }
+
+/* ── Type ──────────────────────────────────────────────────────────────────── */
+html[data-ui="studio"] body {
+  font-family: 'Space Grotesk', Roboto, 'Noto Sans Telugu', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui="studio"] button,
+html[data-ui="studio"] input,
+html[data-ui="studio"] select,
+html[data-ui="studio"] textarea { font-family: inherit !important; }
+
+/* Hero: cream type standing on an orange extrusion */
+html[data-ui="studio"] .hero-title {
+  font-size: clamp(2.4rem, 1.4rem + 4vw, 4.5rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.04em !important;
+  line-height: 1;
+  margin-bottom: 12px !important;
+  text-shadow: 0 1px 0 var(--accent-strong), 0 2px 0 var(--accent-strong), 0 3px 0 var(--accent-strong), 0 4px 0 color-mix(in srgb, var(--accent-strong) 80%, #000), 0 12px 20px rgba(0, 0, 0, .4);
+}
+html[data-ui="studio"][data-theme="light"] .hero-title {
+  text-shadow: 0 1px 0 var(--accent), 0 2px 0 var(--accent), 0 3px 0 var(--accent-strong), 0 4px 0 var(--accent-strong), 0 12px 18px rgba(90, 60, 25, .28);
+}
+html[data-ui="studio"] .hero-title + p { font-size: 1.0625rem !important; margin-top: 14px; }
+html[data-ui="studio"] .page-title {
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3.25rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+}
+
+/* Sections are numbered like channels on a console */
+html[data-ui="studio"] main { counter-reset: studio-sec; }
+html[data-ui="studio"] .section-title {
+  font-size: 1.625rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  text-wrap: balance;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html[data-ui="studio"] .section-title::before {
+  counter-increment: studio-sec;
+  content: counter(studio-sec, decimal-leading-zero);
+  flex-shrink: 0;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--accent);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--bg-base);
+  box-shadow: var(--sunk);
+}
+
+/* ── Browser surfaces ──────────────────────────────────────────────────────── */
+html[data-ui="studio"] ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--text-primary); }
+html[data-ui="studio"] ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+html[data-ui="studio"] ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); background-clip: padding-box; }
+html[data-ui="studio"] *:focus-visible { outline-color: var(--accent-focus); outline-offset: 3px; border-radius: 8px; }
+
+/* ── Shell: a floating dock instead of a bar + rail ────────────────────────── */
+html[data-ui="studio"] .app-header {
+  background: linear-gradient(var(--bg-base) 55%, transparent) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ui="studio"] .search-input {
+  border-radius: 999px !important;
+  background: var(--bg-base) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--sunk);
+  transition: box-shadow .2s, border-color .2s;
+}
+html[data-ui="studio"] .search-input:focus {
+  border-color: var(--accent) !important;
+  box-shadow: var(--sunk), 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+html[data-ui="studio"] .sidebar-shell {
+  left: 14px !important;
+  top: 68px !important;
+  bottom: 14px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 28px;
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  box-shadow: var(--raise-lg);
+}
+html[data-ui="studio"] body:has(.mini-player) .sidebar-shell { bottom: var(--player-inset) !important; }
+html[data-ui="studio"] .main-shell { margin-left: 268px; }
+html[data-ui="studio"] .sidebar-shell.sidebar-collapsed ~ .main-shell { margin-left: 100px; }
+
+/* Active destination = a lit key */
+html[data-ui="studio"] .sidebar-shell a[aria-current="page"] {
+  background: var(--accent-grad) !important;
+  color: var(--on-accent) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .18), var(--btn-glow);
+}
+html[data-ui="studio"] .sidebar-shell a[aria-current="page"] svg { color: inherit; }
+
+/* ── Primary actions: moulded keys ─────────────────────────────────────────── */
+html[data-ui="studio"] [style*="background: var(--accent)"] {
+  background: var(--accent-grad) !important;
+  color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .2), var(--btn-glow);
+}
+html[data-ui="studio"] [style*="width: 3px"][style*="background: var(--accent)"],
+html[data-ui="studio"] [style*="width: 2px"][style*="background: var(--accent)"],
+html[data-ui="studio"] [role="switch"][style*="background: var(--accent)"] { box-shadow: none; }
+html[data-ui="studio"] [style*="background: var(--accent)"]:active { transform: translateY(1px); }
+
+/* ── Cards: sleeves with a record inside ───────────────────────────────────── */
+html[data-ui="studio"] .tcard {
+  position: relative;
+  isolation: isolate;
+  width: 184px !important;
+  padding: 12px !important;
+  border-radius: var(--radius-card) !important;
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  box-shadow: var(--raise);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .25s var(--ease-out), box-shadow .3s var(--ease-out);
+}
+html[data-ui="studio"] .tcard::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 12px;
+  left: 12px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 30deg, transparent 0 8%, rgba(255, 255, 255, .2) 14%, transparent 22% 52%, rgba(255, 255, 255, .15) 60%, transparent 70%),
+    radial-gradient(circle, var(--accent) 0 16%, #0c0c0c 17% 19%, transparent 19.5%),
+    repeating-radial-gradient(circle, #1b1b1b 0 2px, #0b0b0b 2px 4px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .5);
+  transform: translateX(0) rotate(0deg);
+  transition: transform .5s var(--ease-out);
+}
+html[data-ui="studio"] .tcard .hover-zoom {
+  border-radius: 14px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .4), 0 12px 24px rgba(0, 0, 0, .35);
+}
+/* A moving highlight, as if light slides across the sleeve while it tilts */
+html[data-ui="studio"] .tcard .hover-zoom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .34), transparent 58%);
+  transition: opacity .25s;
+}
+html[data-ui="studio"] .tcard .hover-reveal {
+  background: var(--accent-grad) !important;
+  color: var(--on-accent) !important;
+  width: 44px !important;
+  height: 44px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .2), 0 8px 18px rgba(0, 0, 0, .45) !important;
+}
+@media (hover: hover) {
+  html[data-ui="studio"] .tcard:hover {
+    z-index: 2;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-8px) scale(1.03);
+    box-shadow: var(--raise-lg);
+  }
+  html[data-ui="studio"] .tcard:hover::before { transform: translateX(38px) rotate(140deg); }
+  html[data-ui="studio"] .tcard:hover .hover-zoom::after { opacity: 1; }
+}
+html[data-ui="studio"] .tcard:active { transform: perspective(900px) scale(.98); }
+
+/* Album / artist / playlist cards: lifted slabs */
+html[data-ui="studio"] .hover-group.hover-bg { border-radius: var(--radius-card) !important; }
+html[data-ui="studio"] .hover-group.hover-bg[role="button"] {
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  box-shadow: var(--raise);
+  transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out);
+}
+@media (hover: hover) {
+  html[data-ui="studio"] .hover-group.hover-bg[role="button"]:hover { transform: translateY(-6px); box-shadow: var(--raise-lg); }
+}
+
+/* Room for the lift and the shadow inside the clipped carousel */
+html[data-ui="studio"] .hscroll { padding-top: 14px; padding-bottom: 34px; margin-top: -8px; }
+
+/* ── Chips: raised pills, the chosen one is lit ────────────────────────────── */
+html[data-ui="studio"] .chip {
+  border-radius: 999px !important;
+  padding: 9px 20px !important;
+  font-weight: 600 !important;
+  border: 1px solid var(--border) !important;
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--raise);
+  transition: transform .15s var(--ease-out), box-shadow .15s, color .2s;
+}
+html[data-ui="studio"] .chip:active { transform: translateY(1px); box-shadow: var(--sunk); }
+html[data-ui="studio"] .chip[aria-pressed="true"] {
+  background: var(--accent-grad) !important;
+  border-color: transparent !important;
+  color: var(--on-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .18), var(--btn-glow);
+}
+html[data-ui="studio"] .no-scrollbar:has(.chip) { padding: 6px 6px 16px; margin-left: -6px; }
+
+/* ── Rows ──────────────────────────────────────────────────────────────────── */
+html[data-ui="studio"] .qp-grid > div,
+html[data-ui="studio"] .cv-row { border-radius: 16px !important; }
+html[data-ui="studio"] .qp-grid > div { background: var(--bg-surface); box-shadow: var(--raise); }
+
+/* ── The deck (player) ─────────────────────────────────────────────────────── */
+html[data-ui="studio"] .mini-player {
+  left: 14px !important;
+  right: 14px !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 32px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  box-shadow: var(--raise-lg);
+}
+@keyframes studio-rise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+html[data-ui="studio"] .mini-player { animation: studio-rise .55s var(--ease-out) both; }
+
+/* The artwork becomes the record on the platter: spins while playing, holds its angle when paused */
+html[data-ui="studio"] .mini-player [style*="player-art"] {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 4px #0c0c0c, 0 0 0 5px rgba(255, 255, 255, .12), 0 8px 16px rgba(0, 0, 0, .5);
+  animation: studio-spin 7s linear infinite;
+  animation-play-state: paused;
+}
+html[data-ui="studio"] .mini-player[data-playing="true"] [style*="player-art"] { animation-play-state: running; }
+html[data-ui="studio"] .mini-player [style*="player-art"]::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--bg-base);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), inset 0 1px 2px rgba(0, 0, 0, .6);
+}
+@keyframes studio-spin { to { transform: rotate(360deg); } }
+
+html[data-ui="studio"] .mp-progress-track { background: var(--bg-base); box-shadow: var(--sunk); }
+html[data-ui="studio"] .mp-progress-fill { background: var(--accent-grad); }
+html[data-ui="studio"] .mp-progress-thumb { background: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent), 0 2px 6px rgba(0, 0, 0, .4); }
+
+/* ── Menus, drawers, toasts ────────────────────────────────────────────────── */
+html[data-ui="studio"] .menu-surface,
+html[data-ui="studio"] .queue-drawer {
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface)) !important;
+  box-shadow: var(--raise-lg) !important;
+}
+html[data-ui="studio"] .menu-surface { border-radius: 18px !important; }
+html[data-ui="studio"] .queue-drawer { border-left-color: var(--border) !important; }
+html[data-ui="studio"] .toast {
+  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface));
+  box-shadow: var(--raise-lg);
+  border-radius: 18px;
+}
+html[data-ui="studio"] .toast-action { color: var(--accent-focus); }
+
+/* ── Expanded player: artwork floats off the page ──────────────────────────── */
+html[data-ui="studio"] .ep-art,
+html[data-ui="studio"] .ep-art-v {
+  border-radius: 28px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .5), 0 40px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08) !important;
+  transform: perspective(1200px) rotateY(-5deg) rotateX(2deg);
+}
+html[data-ui="studio"] .ep-right { background: color-mix(in srgb, var(--bg-surface) 94%, transparent) !important; }
+
+/* ── Settings: segmented control (used elsewhere in the app) ───────────────── */
+html[data-ui="studio"] .segmented { background: var(--bg-base); border-radius: 999px; padding: 4px; box-shadow: var(--sunk); }
+html[data-ui="studio"] .segmented-item { border-radius: 999px; padding: 7px 18px; font-weight: 600; }
+html[data-ui="studio"] .segmented-item.is-active { background: var(--accent-grad); color: var(--on-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), var(--btn-glow); }
+
+html[data-ui="studio"] [style*="pulse-skel"] { border-radius: 16px; }
+
+/* ── Motion preferences ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui="studio"] .mini-player [style*="player-art"] { animation: none; }
+  html[data-ui="studio"] .mini-player { animation: none; }
+  html[data-ui="studio"] .tcard,
+  html[data-ui="studio"] .tcard:hover { transform: none; }
+  html[data-ui="studio"] .tcard:hover::before { transform: translateX(38px); }
+}
+
+/* ── Small screens: the dock becomes a drawer, the deck hugs the edges ─────── */
+@media (max-width: 767px) {
+  html[data-ui="studio"] .main-shell,
+  html[data-ui="studio"] .sidebar-shell.sidebar-collapsed ~ .main-shell { margin-left: 0; }
+  html[data-ui="studio"] .sidebar-shell.sidebar-collapsed { transform: translateX(calc(-100% - 30px)); box-shadow: none; }
+  html[data-ui="studio"] .mini-player { left: 8px !important; right: 8px !important; border-radius: 26px; }
+  html[data-ui="studio"] .qp-grid { grid-template-columns: minmax(0, 1fr); }
+  html[data-ui="studio"] .tcard { width: 168px !important; }
+  html[data-ui="studio"] .tcard::before { width: 144px; height: 144px; }
+  html[data-ui="studio"] .tcard .hover-zoom { width: 144px !important; height: 144px !important; }
+}
+
+/* Card text grows with a two-line title instead of clipping the artist line */
+html[data-ui="studio"] .tcard > div:last-child { height: auto !important; min-height: 48px; overflow: visible !important; padding-bottom: 2px; }

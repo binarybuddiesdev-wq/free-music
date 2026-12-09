@@ -31,30 +31,31 @@ test.describe('Settings & Theme Customization Flow', () => {
   })
 })
 
-test.describe('Interface mode (modern / legacy)', () => {
-  test('defaults to modern, switches to legacy and survives a reload', async ({ page }) => {
+test.describe('Interface (studio / modern / legacy)', () => {
+  test('defaults to studio, switches through the dropdown and survives a reload', async ({ page }) => {
     await page.goto('/settings')
-    await expect(page.locator('html')).toHaveAttribute('data-ui', 'modern')
+    const select = page.getByLabel('Interface')
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'studio')
 
-    await page.getByRole('radio', { name: 'Legacy' }).click()
+    await select.selectOption('legacy')
     await expect(page.locator('html')).toHaveAttribute('data-ui', 'legacy')
 
     // Stored in settings and applied before paint on the next load
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-ui', 'legacy')
-    await expect(page.getByRole('radio', { name: 'Legacy' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByLabel('Interface')).toHaveValue('legacy')
 
-    await page.getByRole('radio', { name: 'Modern' }).click()
+    await page.getByLabel('Interface').selectOption('modern')
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-ui', 'modern')
   })
 
-  test('a stored legacy choice is applied on the very first paint', async ({ page }) => {
+  test('a stored choice is applied on the very first paint', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('ytm-settings', JSON.stringify({ state: { uiMode: 'legacy' }, version: 0 }))
+      localStorage.setItem('ytm-settings', JSON.stringify({ state: { uiMode: 'modern' }, version: 0 }))
     })
     await page.goto('/')
     // Read right after DOMContentLoaded: the inline bootstrap script, not React, set it
-    await expect(page.locator('html')).toHaveAttribute('data-ui', 'legacy')
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'modern')
   })
 })

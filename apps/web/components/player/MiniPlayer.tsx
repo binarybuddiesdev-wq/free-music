@@ -39,7 +39,7 @@ export function MiniPlayer() {
 
   return (
   <>
-    <div className="mini-player" style={{
+    <div className="mini-player" data-playing={isPlaying ? 'true' : 'false'} style={{
       position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
       background: 'var(--bg-surface)', borderTop: '1px solid var(--border)', userSelect: 'none',
       transition: 'background-color .2s ease, border-color .2s ease',
