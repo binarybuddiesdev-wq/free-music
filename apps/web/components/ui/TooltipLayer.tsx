@@ -26,6 +26,8 @@ export function TooltipLayer() {
     let current: HTMLElement | null = null
     let heldTitle: string | null = null
     let lastHidden = 0
+    // A tooltip on focus is for keyboard users; a dialog that focuses its first button must not pop one
+    let keyboard = false
 
     const textFor = (el: HTMLElement) => tooltipText({
       tip: el.getAttribute('data-tip'),
@@ -82,14 +84,15 @@ export function TooltipLayer() {
       const t = e.target
       if (!(t instanceof HTMLElement) || !t.matches(SELECTOR)) return
       // Only keyboard focus: a click focuses too, and the pointer path already handled hover
-      if (!t.matches(':focus-visible')) return
+      if (!keyboard || !t.matches(':focus-visible')) return
       arm(t, true)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') hide() }
+    const onKey = (e: KeyboardEvent) => { keyboard = true; if (e.key === 'Escape') hide() }
+    const onPointer = () => { keyboard = false; hide() }
 
     document.addEventListener('pointerover', onOver, { passive: true })
     document.addEventListener('pointerout', onOut, { passive: true })
-    document.addEventListener('pointerdown', hide, { passive: true })
+    document.addEventListener('pointerdown', onPointer, { passive: true })
     document.addEventListener('focusin', onFocus)
     document.addEventListener('focusout', hide)
     document.addEventListener('keydown', onKey)
@@ -99,7 +102,7 @@ export function TooltipLayer() {
       hide()
       document.removeEventListener('pointerover', onOver)
       document.removeEventListener('pointerout', onOut)
-      document.removeEventListener('pointerdown', hide)
+      document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('focusin', onFocus)
       document.removeEventListener('focusout', hide)
       document.removeEventListener('keydown', onKey)

@@ -71,4 +71,29 @@ test.describe('Aria interface', () => {
     await expect(page.getByText('Song 4000', { exact: true }).first()).toBeVisible()
     expect(await page.locator('[role="list"] [role="button"]').count()).toBeLessThan(60)
   })
+
+  test('Now Playing opens full screen from the top bar, shows the controls and closes with Escape', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the phone layout opens it from the mini player; covered by the same component')
+    await page.addInitScript(() => {
+      localStorage.setItem('ytm-player', JSON.stringify({
+        state: { currentSong: { id: 'e2e-song', title: 'E2E Song', artist: 'E2E Artist', album: 'E2E Album', duration: 200, image: '', downloadUrl: '', language: 'telugu' }, volume: 1, muted: false, mode: 'audio' },
+        version: 0,
+      }))
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Open Now Playing' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Now Playing' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText('E2E Song')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('slider', { name: 'Playback progress' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  })
+
+  test('there is no volume control anywhere in the player', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('slider', { name: 'Volume' })).toHaveCount(0)
+  })
 })

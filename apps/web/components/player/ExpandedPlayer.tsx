@@ -29,6 +29,8 @@ const TABS: Tab[] = ['UP NEXT', 'LYRICS', 'RELATED']
 export function ExpandedPlayer() {
   const currentSong = usePlayerStore((s) => s.currentSong)
   const isExpanded = usePlayerStore((s) => s.isExpanded)
+  // Aria has its own full-screen Now Playing (components/aria/AriaNowPlaying.tsx)
+  const isAria = useSettingsStore((s) => s.uiMode) === 'aria'
   const showVisualizer = useSettingsStore((s) => s.showVisualizer)
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleQueue = useUIStore((s) => s.toggleQueue)
@@ -77,7 +79,7 @@ export function ExpandedPlayer() {
     }
   }
 
-  if (!(isExpanded || closing) || !currentSong) return null
+  if (isAria || !(isExpanded || closing) || !currentSong) return null
 
   return (
     <div

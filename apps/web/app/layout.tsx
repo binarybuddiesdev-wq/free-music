@@ -8,6 +8,7 @@ import './aria.css'
 import { ModeGate } from '@/components/ui/ModeGate'
 import { TooltipLayer } from '@/components/ui/TooltipLayer'
 import { AriaShell } from '@/components/aria/AriaShell'
+import { AriaNowPlaying } from '@/components/aria/AriaNowPlaying'
 import { AriaTopBar } from '@/components/aria/AriaTopBar'
 import { MarqueeShell } from '@/components/marquee/MarqueeShell'
 import { MarqueePlayer } from '@/components/marquee/MarqueePlayer'
@@ -124,6 +125,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ModeGate mode="aria">
             <Suspense><AriaShell /></Suspense>
             <AriaTopBar />
+            <AriaNowPlaying />
           </ModeGate>
           <ModeGate mode="marquee">
             <MarqueeShell />

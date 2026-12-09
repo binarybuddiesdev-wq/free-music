@@ -13,6 +13,7 @@ import { sessionPage } from '@/lib/session'
 import { fetchSectionSongs } from '@/lib/home-feed'
 import { createSongSet, dedupSongs } from '@/lib/song-dedup'
 import { onEnterSpace, sizedImage } from '@/lib/utils'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import type { Song } from '@/types/music'
 
 const ROWS: { id: string; title: string }[] = [
@@ -38,8 +39,8 @@ function useSection(id: string) {
   return { source: data?.songs, isLoading }
 }
 
-const PlayGlyph = () => <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-const PauseGlyph = () => <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
+const PlayGlyph = () => <Play size={16} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+const PauseGlyph = () => <Pause size={16} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
 
 /** Square artwork with the title and artist underneath; a small frosted play button appears on hover. */
 function Card({ song, queue, index, wide }: { song: Song; queue: Song[]; index: number; wide?: boolean }) {
@@ -79,8 +80,8 @@ function Heading({ title, scroller }: { title: string; scroller?: React.RefObjec
       <h2>{title}</h2>
       {scroller && (
         <div className="ar-arrows">
-          <button onClick={() => by(-1)} aria-label={`${title}: scroll back`}><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" /></svg></button>
-          <button onClick={() => by(1)} aria-label={`${title}: scroll forward`}><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z" /></svg></button>
+          <button onClick={() => by(-1)} aria-label={`${title}: scroll back`}><ChevronLeft size={16} strokeWidth={2.2} aria-hidden="true" /></button>
+          <button onClick={() => by(1)} aria-label={`${title}: scroll forward`}><ChevronRight size={16} strokeWidth={2.2} aria-hidden="true" /></button>
         </div>
       )}
     </div>

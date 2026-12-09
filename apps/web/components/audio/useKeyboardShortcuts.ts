@@ -15,7 +15,6 @@ export function isInteractiveTarget(target: HTMLElement): boolean {
 
 const SEEK_SMALL = 5
 const SEEK_LARGE = 10
-const VOLUME_STEP = 0.05
 
 /** Global player shortcuts. Registered once; every key press reads the latest state on demand. */
 export function useKeyboardShortcuts(audioRef: RefObject<HTMLAudioElement | null>) {
@@ -37,9 +36,6 @@ export function useKeyboardShortcuts(audioRef: RefObject<HTMLAudioElement | null
       else if (key === 'l') seekBy(SEEK_LARGE)
       else if (e.key === 'ArrowLeft') seekBy(-SEEK_SMALL)
       else if (e.key === 'ArrowRight') seekBy(SEEK_SMALL)
-      else if (e.key === 'ArrowUp') player.setVolume(Math.min(1, player.volume + VOLUME_STEP))
-      else if (e.key === 'ArrowDown') player.setVolume(Math.max(0, player.volume - VOLUME_STEP))
-      else if (key === 'm') player.toggleMute()
       else if (e.shiftKey && key === 'n') player.next()
       else if (e.shiftKey && key === 'p') player.prev()
       else if (key === 's') queue.toggleShuffle()

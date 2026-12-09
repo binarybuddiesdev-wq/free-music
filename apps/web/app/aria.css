@@ -181,8 +181,6 @@ html[data-ui="aria"] .queue-drawer { top: var(--ar-top) !important; }
 .ar-lozenge .mp-progress:hover .mp-progress-track, .ar-lozenge .mp-progress.is-dragging .mp-progress-track { height: 5px; }
 .ar-lozenge .mp-progress-fill { background: var(--text-secondary); }
 .ar-lozenge .mp-progress-thumb { background: var(--text-primary); width: 9px; height: 9px; margin: -4px 0 0 -4px; }
-.ar-vol { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
-.ar-vol input { width: 88px; accent-color: var(--text-secondary); cursor: pointer; }
 
 /* ── Home ──────────────────────────────────────────────────────────────────── */
 .ar-title { font-size: 2.125rem; font-weight: 700; letter-spacing: -.03em; margin: 0 0 22px; }
@@ -290,8 +288,7 @@ html[data-ui="aria"] .segmented-item.is-active { background: var(--bg-elevated);
 
 /* ── Narrower windows ──────────────────────────────────────────────────────── */
 @media (max-width: 1200px) {
-  .ar-vol { display: none; }
-  .ar-rail { grid-auto-columns: max(150px, calc((100% - 3 * 20px) / 4)); }
+    .ar-rail { grid-auto-columns: max(150px, calc((100% - 3 * 20px) / 4)); }
   .ar-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); }
 }
 
@@ -458,3 +455,84 @@ html[data-ui="aria"] input[type="range"]:hover::-webkit-slider-thumb { transform
 /* Outlined action pills (Shuffle, Download all, Delete…) become soft grey buttons with red text, as in the Music app */
 html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(--border)"] { border: 0 !important; border-radius: 10px !important; background: var(--panel-bg) !important; color: var(--accent) !important; font-weight: 600 !important; transition: background-color .15s; }
 html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(--border)"]:hover { background: var(--select) !important; }
+
+/* ══ Now Playing (AriaNowPlaying) ═════════════════════════════════════════════ */
+.an-root {
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, .74);
+  --text-tertiary: rgba(255, 255, 255, .56);
+  --panel-bg: rgba(255, 255, 255, .14);
+  --border: rgba(255, 255, 255, .2);
+  --accent-focus: #fff;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  color: #fff;
+  background: #111;
+  animation: an-in .42s var(--ease-out) both;
+}
+.an-root.is-leaving { animation: an-out .26s ease-in both; pointer-events: none; }
+@keyframes an-in { from { opacity: 0; transform: translateY(28px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes an-out { to { opacity: 0; transform: translateY(24px); } }
+@keyframes an-drift { from { transform: scale(1.25) translate3d(-3%, -2%, 0); } to { transform: scale(1.4) translate3d(3%, 3%, 0); } }
+.an-bg { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: blur(64px) saturate(1.9) brightness(.82); animation: an-drift 38s ease-in-out infinite alternate, ar-fade .8s ease both; will-change: transform; }
+.an-scrim { position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, .42)); }
+
+.an-close, .an-pill, .an-ctl { display: flex; align-items: center; justify-content: center; border: 0; color: #fff; cursor: pointer; background: transparent; transition: background-color .15s, transform .12s var(--ease-out), opacity .15s, color .15s; }
+.an-close, .an-pill { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.an-close:hover, .an-pill:hover { background: rgba(255, 255, 255, .26); }
+.an-close:active, .an-pill:active, .an-ctl:active { transform: scale(.92); }
+.an-close { position: absolute; z-index: 3; top: 20px; left: 24px; }
+.an-top-right { position: absolute; z-index: 3; top: 20px; right: 24px; display: flex; gap: 10px; }
+.an-pill.is-on { background: #fff; color: #111; }
+.an-like.is-on { color: var(--accent); background: rgba(255, 255, 255, .92); }
+
+.an-body { position: relative; z-index: 2; height: 100%; display: grid; grid-template-columns: minmax(320px, 520px) minmax(0, 1fr); gap: clamp(32px, 6vw, 110px); align-items: center; padding: 70px clamp(24px, 6vw, 96px) 40px; }
+.an-left { display: flex; flex-direction: column; justify-self: end; width: 100%; max-width: 500px; }
+.an-art { position: relative; width: min(100%, 52vh); aspect-ratio: 1; align-self: center; margin-bottom: 30px; border-radius: 14px; overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: 0 34px 80px rgba(0, 0, 0, .5), 0 8px 20px rgba(0, 0, 0, .3); transition: transform .65s var(--ease-out), box-shadow .65s var(--ease-out); }
+.an-art[data-playing="false"] { transform: scale(.86); box-shadow: 0 18px 40px rgba(0, 0, 0, .4); }
+.an-meta { display: flex; align-items: center; gap: 12px; animation: ar-swap .45s var(--ease-out); }
+.an-meta-text { flex: 1; min-width: 0; }
+.an-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-artist { margin-top: 2px; font-size: 1.125rem; color: rgba(255, 255, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.an-progress { margin-top: 18px; }
+.an-progress .mp-progress { height: 18px; margin: 0; }
+.an-progress .mp-progress-track { bottom: 6px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .26); overflow: hidden; }
+.an-progress .mp-progress:hover .mp-progress-track, .an-progress .mp-progress.is-dragging .mp-progress-track { height: 10px; bottom: 4px; }
+.an-progress .mp-progress-fill { background: rgba(255, 255, 255, .92); border-radius: 999px; }
+.an-progress .mp-progress-thumb { display: none; }
+.an-times { display: flex; justify-content: space-between; margin-top: 2px; font-size: .6875rem; font-weight: 600; color: rgba(255, 255, 255, .62); font-variant-numeric: tabular-nums; }
+.an-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 4px; }
+.an-ctl { width: 54px; height: 54px; border-radius: 50%; }
+.an-ctl:hover { background: rgba(255, 255, 255, .14); }
+.an-play { width: 72px; height: 72px; }
+.an-opt { color: rgba(255, 255, 255, .62); width: 44px; height: 44px; }
+.an-opt.is-on { color: #fff; background: rgba(255, 255, 255, .2); }
+
+/* Lyrics: large, left-aligned, the current line bright and the rest receding */
+.an-right { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.an-lyrics > div { height: 100%; }
+.an-lyrics [style*="text-align: center"] { text-align: left !important; font-size: clamp(1.625rem, 1.1rem + 1.8vw, 2.75rem) !important; font-weight: 700 !important; line-height: 1.22 !important; letter-spacing: -.025em !important; padding: 10px 0 !important; opacity: .34 !important; transform-origin: left center; transition: opacity .35s ease, transform .35s var(--ease-out), filter .35s ease !important; filter: blur(.6px); }
+.an-lyrics [style*="text-align: center"][style*="font-weight: 700"] { opacity: 1 !important; filter: none; }
+.an-lyrics [style*="text-align: center"]:hover { opacity: .75 !important; filter: none; }
+.an-lyrics [style*="overflow-y: auto"] { padding: 18vh 12px 30vh 0 !important; }
+.an-lyrics button { background: rgba(255, 255, 255, .16) !important; border: 0 !important; color: #fff !important; border-radius: 999px !important; }
+
+@media (max-width: 899px) {
+  .an-body { grid-template-columns: minmax(0, 1fr); padding: 64px 22px 24px; align-items: start; }
+  .an-left { justify-self: stretch; max-width: none; height: 100%; justify-content: center; }
+  .an-art { width: min(100%, 44vh); }
+  .an-right { display: none; }
+  .an-root[data-view="lyrics"] .an-right { display: flex; position: absolute; inset: 64px 22px 0; z-index: 1; }
+  .an-root[data-view="lyrics"] .an-left { visibility: hidden; }
+  .an-title { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .an-root, .an-root.is-leaving, .an-bg, .an-meta { animation: none; }
+  .an-art, .an-art[data-playing="false"] { transition: none; }
+}
+
+/* The queue drawer opens above Now Playing */
+html[data-ui="aria"] .queue-drawer { z-index: 60 !important; }
