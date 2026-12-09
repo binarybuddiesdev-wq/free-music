@@ -440,7 +440,7 @@ function SettingsContent() {
       <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.5px', marginBottom: 32 }}>Settings</h1>
 
       <Section title="Appearance">
-        <SettingRow label="Interface" description="Studio: tactile 3D with a floating dock. Modern: frosted glass. Legacy: the original look. Your choice is remembered.">
+        <SettingRow label="Interface" description="Marquee: bold poster layout with a ticker and colour-block player. Studio: tactile 3D with a floating dock. Modern: frosted glass. Legacy: the original look. Your choice is remembered.">
           <UiModeSelector />
         </SettingRow>
         <SettingRow label="Theme" description="Choose color scheme (Dark, Light, or follow System)">

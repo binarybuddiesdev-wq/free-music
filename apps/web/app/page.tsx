@@ -10,6 +10,8 @@ import { ForYouSection } from '@/components/home/ForYouSection'
 import { SongCard } from '@/components/home/SongCard'
 import { useLibraryStore } from '@/stores/library.store'
 import { MoodChips } from '@/components/home/MoodChips'
+import { MarqueeHome } from '@/components/marquee/MarqueeHome'
+import { useSettingsStore } from '@/stores/settings.store'
 import type { Song } from '@/types/music'
 
 interface SectionConfig {
@@ -70,7 +72,7 @@ function ListenAgainSection({ songs }: { songs: Song[] }) {
   )
 }
 
-export default function HomePage() {
+function ClassicHome() {
   // Songs already shown on this page; every section filters against it so a song appears once
   const [seen] = useState(() => ({ current: createSongSet() }))
   // Reserved up front (not by effect order), so a section that loaded first cannot repeat these songs
@@ -108,4 +110,9 @@ export default function HomePage() {
       </div>
     </SeenSongsContext.Provider>
   )
+}
+
+export default function HomePage() {
+  const uiMode = useSettingsStore((s) => s.uiMode)
+  return uiMode === 'marquee' ? <MarqueeHome /> : <ClassicHome />
 }

@@ -180,7 +180,7 @@ export function MiniPlayer() {
 }
 
 /** Owns the ~4 Hz progress subscription so the rest of the mini player doesn't re-render. */
-function MiniProgressBar() {
+export function MiniProgressBar() {
   const progress = usePlayerStore((s) => s.progress)
   const duration = usePlayerStore((s) => s.duration)
   const seek = usePlayerStore((s) => s.seek)
