@@ -58,9 +58,11 @@ export function checkRateLimit(key: string, limit = 60, windowMs = 60000): RateL
     rateLimitMap.set(key, record)
   }
 
-  // Filter out timestamps outside the sliding window
+  // Timestamps are appended in order: expired ones sit at the head, so find the cut once instead of re-filtering
   const windowStart = now - windowMs
-  record.timestamps = record.timestamps.filter((ts) => ts > windowStart)
+  let firstLive = 0
+  while (firstLive < record.timestamps.length && record.timestamps[firstLive] <= windowStart) firstLive++
+  if (firstLive > 0) record.timestamps = record.timestamps.slice(firstLive)
 
   if (record.timestamps.length >= limit) {
     const oldestTimestamp = record.timestamps[0]
@@ -87,21 +89,42 @@ export function checkRateLimit(key: string, limit = 60, windowMs = 60000): RateL
   }
 }
 
+function readTrustedProxyCount(): number {
+  const raw = typeof process !== 'undefined' ? process.env?.TRUSTED_PROXY_COUNT : undefined
+  const n = Number.parseInt(raw ?? '', 10)
+  return Number.isInteger(n) && n >= 1 ? n : 1
+}
+
 /**
- * Extracts client IP securely from NextRequest headers.
+ * Client IP from request headers. A client can put anything at the START of `x-forwarded-for`, but
+ * every trusted proxy APPENDS the address it saw, so the entry `trustedProxies` places from the right
+ * is the first one we can believe (set TRUSTED_PROXY_COUNT when more than one proxy sits in front).
+ * Headers a platform overwrites itself (Vercel, Cloudflare) take precedence.
  */
-export function getClientIp(req: NextRequest): string {
-  const forwardedFor = req.headers.get('x-forwarded-for')
-  if (forwardedFor) {
-    // The first IP in x-forwarded-for is the original client IP
-    const clientIp = forwardedFor.split(',')[0].trim()
-    if (clientIp) return clientIp
+export function clientIpFromHeaders(
+  get: (name: string) => string | null,
+  trustedProxies = readTrustedProxyCount()
+): string {
+  for (const name of ['x-vercel-forwarded-for', 'cf-connecting-ip']) {
+    const value = get(name)?.trim()
+    if (value) return value.split(',')[0].trim()
   }
 
-  const realIp = req.headers.get('x-real-ip')
-  if (realIp) return realIp.trim()
+  const forwardedFor = get('x-forwarded-for')
+  if (forwardedFor) {
+    const hops = forwardedFor.split(',').map((h) => h.trim()).filter(Boolean)
+    if (hops.length > 0) return hops[Math.max(0, hops.length - Math.max(1, trustedProxies))]
+  }
+
+  const realIp = get('x-real-ip')?.trim()
+  if (realIp) return realIp
 
   return '127.0.0.1'
+}
+
+/** Extracts the client IP from a NextRequest. */
+export function getClientIp(req: NextRequest): string {
+  return clientIpFromHeaders((name) => req.headers.get(name))
 }
 
 /**

@@ -35,7 +35,7 @@ test.describe('Audio Player & Controls Flow', () => {
     }, restoredSession)
     await page.goto('/')
 
-    const drawer = page.getByRole('complementary', { name: 'Up next queue' })
+    const drawer = page.getByRole('dialog', { name: 'Up next queue' })
     await expect(drawer).toBeHidden()
 
     await page.getByRole('button', { name: 'Open queue' }).click()
@@ -43,5 +43,29 @@ test.describe('Audio Player & Controls Flow', () => {
 
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
+  })
+})
+
+test.describe('Interaction polish', () => {
+  test('repeated toasts collapse into one with a counter', async ({ page }) => {
+    await page.goto('/')
+    const toast = page.locator('.toast', { hasText: 'You are offline' })
+    // The listener is attached at hydration: keep raising the event until the app reacts
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('offline')))
+      await expect(toast).toBeVisible({ timeout: 500 })
+    }).toPass({ timeout: 15_000 })
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')))
+    await expect(page.locator('.toast', { hasText: 'You are offline' })).toHaveCount(1)
+    await expect(toast.locator('.toast-count')).toHaveText(/×\d+/)
+  })
+
+  test('home sections below the fold load lazily', async ({ page }) => {
+    const sectionRequests: string[] = []
+    page.on('request', (r) => { if (r.url().includes('/api/search') && r.url().includes('section=')) sectionRequests.push(r.url()) })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    // 13 curated sections exist; only the ones near the viewport may have been requested
+    expect(sectionRequests.length).toBeLessThan(13)
   })
 })

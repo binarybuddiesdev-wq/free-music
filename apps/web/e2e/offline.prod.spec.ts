@@ -25,7 +25,7 @@ test.describe('Offline behaviour (production build + service worker)', () => {
     await page.waitForTimeout(1000)
 
     // The worker really stored route data (otherwise step 3 could pass on the router's memory cache alone)
-    const routeDataEntries = await page.evaluate(async () => (await (await caches.open('fm-route-data-v3')).keys()).length)
+    const routeDataEntries = await page.evaluate(async () => (await (await caches.open('fm-route-data-v4')).keys()).length)
     expect(routeDataEntries).toBeGreaterThan(0)
 
     // 2. Offline: a cached document still loads
@@ -51,7 +51,7 @@ test.describe('Offline behaviour (production build + service worker)', () => {
     await page.goto('/')
     await waitForServiceWorker(page)
     const cacheNames = await page.evaluate(() => caches.keys())
-    expect(cacheNames).toEqual(expect.arrayContaining([expect.stringMatching(/^fm-shell-v3$/)]))
+    expect(cacheNames).toEqual(expect.arrayContaining([expect.stringMatching(/^fm-shell-v4$/)]))
     // API responses must never be stored by the worker
     const apiCached = await page.evaluate(async () => {
       for (const name of await caches.keys()) {

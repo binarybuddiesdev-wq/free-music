@@ -48,6 +48,9 @@ interface SettingsState {
   setCrossfade: (v: number) => void
   gapless: boolean
   setGapless: (v: boolean) => void
+  /** Even out loud and quiet tracks with a compressor */
+  normalizeVolume: boolean
+  setNormalizeVolume: (v: boolean) => void
   sleepTimer: number
   sleepTimerEnd: number | null
   setSleepTimer: (v: number) => void
@@ -63,6 +66,9 @@ interface SettingsState {
   // Player
   showVisualizer: boolean
   setShowVisualizer: (v: boolean) => void
+  /** Tint the player controls from the artwork colour */
+  dynamicColor: boolean
+  setDynamicColor: (v: boolean) => void
 
   // Lyrics
   lyricsFontSize: number
@@ -119,6 +125,9 @@ export const useSettingsStore = create<SettingsState>()(
       gapless: true,
       setGapless: (gapless) => set({ gapless }),
 
+      normalizeVolume: false,
+      setNormalizeVolume: (normalizeVolume) => set({ normalizeVolume }),
+
       sleepTimer: 0,
       sleepTimerEnd: null,
       setSleepTimer: (sleepTimer) => {
@@ -128,6 +137,9 @@ export const useSettingsStore = create<SettingsState>()(
 
       showVisualizer: false,
       setShowVisualizer: (showVisualizer) => set({ showVisualizer }),
+
+      dynamicColor: true,
+      setDynamicColor: (dynamicColor) => set({ dynamicColor }),
 
       eqEnabled: false,
       setEqEnabled: (eqEnabled) => {

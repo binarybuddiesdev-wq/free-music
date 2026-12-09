@@ -206,8 +206,7 @@ function SearchResults() {
                   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                   transition: 'background .15s ease',
                 }}
-                onMouseEnter={(e) => { if (!isFetchingNextPage) e.currentTarget.style.background = 'var(--bg-elevated)' }}
-                onMouseLeave={(e) => { if (!isFetchingNextPage) e.currentTarget.style.background = 'var(--panel-bg)' }}
+                className="hover-bg-elevated"
               >
                 {isFetchingNextPage ? 'Loading more…' : 'Load more'}
               </button>

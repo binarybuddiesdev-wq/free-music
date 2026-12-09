@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSettingsStore } from '@/stores/settings.store'
@@ -24,7 +24,7 @@ export function QuickPicksSection({ languageOverride }: { languageOverride?: str
 
   const { data, isLoading } = useQuery<{ songs: Song[] }>({
     queryKey: ['section', 'quick-picks', language, page],
-    queryFn: () => fetchSectionSongs('quick-picks', language, page),
+    queryFn: ({ signal }) => fetchSectionSongs('quick-picks', language, page, fetch, signal),
   })
 
   const { songs, pending } = useFreshSongs(data?.songs, 20)
@@ -57,36 +57,34 @@ function QuickPickRow({ song, isCurrent, isPlaying, liked, onPlay, onLike }: {
   isCurrent: boolean; isPlaying: boolean; liked: boolean;
   onPlay: () => void; onLike: () => void;
 }) {
-  const [hovered, setHovered] = useState(false)
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null)
 
   return (
     <>
       <div
+        className="hover-group hover-bg"
         role="button"
         tabIndex={0}
         onClick={onPlay}
         onKeyDown={(e) => onEnterSpace(e, onPlay)}
         onContextMenu={(e) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY }) }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
         style={{
           display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px',
           cursor: 'pointer', transition: 'background .12s', borderRadius: 4,
-          background: isCurrent ? 'var(--panel-bg)' : hovered ? 'var(--panel-bg)' : 'transparent',
+          background: isCurrent ? 'var(--panel-bg)' : 'transparent',
         }}
       >
         {/* Thumbnail */}
         <div style={{ position: 'relative', width: 46, height: 46, borderRadius: 4, overflow: 'hidden', flexShrink: 0, background: 'var(--panel-bg)' }}>
           {song.image && (
-            <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="46px" style={{ objectFit: 'cover' }} unoptimized />
+            <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="46px" style={{ objectFit: 'cover' }} unoptimized />
           )}
           {isCurrent && (
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {isPlaying
                 ? <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 14 }}>
                     {[4, 8, 6, 10, 4].map((h, i) => (
-                      <div key={i} style={{ width: 2, height: h, background: '#ff0000', borderRadius: 1 }} />
+                      <div key={i} style={{ width: 2, height: h, background: 'var(--accent)', borderRadius: 1 }} />
                     ))}
                   </div>
                 : <svg viewBox="0 0 24 24" fill="#fff" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
@@ -99,7 +97,7 @@ function QuickPickRow({ song, isCurrent, isPlaying, liked, onPlay, onLike }: {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
             fontSize: '0.8125rem', fontWeight: 500,
-            color: isCurrent ? '#ff0000' : 'var(--text-primary)',
+            color: isCurrent ? 'var(--accent)' : 'var(--text-primary)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.3,
           }}>
             {song.title}
@@ -116,17 +114,18 @@ function QuickPickRow({ song, isCurrent, isPlaying, liked, onPlay, onLike }: {
           </span>
           <button
             onClick={onLike}
-            style={{ width: 30, height: 30, borderRadius: '50%', background: 'transparent', border: 0, color: liked ? '#ff0000' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color .15s' }}
+            style={{ width: 30, height: 30, borderRadius: '50%', background: 'transparent', border: 0, color: liked ? 'var(--accent)' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color .15s' }}
           >
             {liked ? '♥' : '♡'}
           </button>
           <button
+            className="hover-fade touch-visible"
+            aria-label="More options"
             onClick={(e) => { e.stopPropagation(); setCtx({ x: e.clientX, y: e.clientY }) }}
             style={{
               width: 30, height: 30, borderRadius: '50%', background: 'transparent', border: 0,
               color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              opacity: hovered ? 1 : 0, transition: 'opacity .15s',
-            }}
+                          }}
             title="More options"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">

@@ -3,6 +3,7 @@ import type { Song, Album, Artist, SearchPlaylist } from '@/types/music'
 import { mergeRecommendations } from './recommendations'
 import { fisherYates } from './utils'
 import { dedupSongs, spreadByAlbum } from './song-dedup'
+import { getSectionQuery } from './section-queries'
 import { preprocessQuery, getYouTubeSuggestion, calculateRelevance, isDiscoveryQuery } from './search-engine'
 
 // Official JioSaavn API — no external mirror needed
@@ -172,36 +173,11 @@ export async function suggestSongs(query: string, language: string): Promise<Son
   return [...songs.filter((s) => s.language === lang), ...songs.filter((s) => s.language !== lang)].slice(0, 5)
 }
 
-const SECTION_QUERIES: Record<string, Record<string, string>> = {
-  'listen-again': { telugu: 'telugu popular', hindi: 'hindi popular', tamil: 'tamil popular', kannada: 'kannada popular', malayalam: 'malayalam popular', punjabi: 'punjabi popular', marathi: 'marathi popular', bengali: 'bengali popular', gujarati: 'gujarati popular', odia: 'odia popular', assamese: 'assamese popular', urdu: 'urdu popular', bhojpuri: 'bhojpuri popular', english: 'english popular' },
-  'quick-picks':  { telugu: 'telugu hits {year}', hindi: 'hindi hits {year}', tamil: 'tamil hits {year}', kannada: 'kannada hits {year}', malayalam: 'malayalam hits {year}', punjabi: 'punjabi hits {year}', marathi: 'marathi hits {year}', bengali: 'bengali hits {year}', gujarati: 'gujarati hits {year}', odia: 'odia hits {year}', assamese: 'assamese hits', urdu: 'urdu hits', bhojpuri: 'bhojpuri hits', english: 'english hits {year}' },
-  'new-releases': { telugu: 'new telugu {year}', hindi: 'new hindi {year}', tamil: 'new tamil {year}', kannada: 'new kannada {year}', malayalam: 'new malayalam {year}', punjabi: 'new punjabi {year}', marathi: 'new marathi {year}', bengali: 'new bengali {year}', gujarati: 'new gujarati {year}', odia: 'new odia {year}', assamese: 'new assamese', urdu: 'new urdu', bhojpuri: 'new bhojpuri', english: 'new english {year}' },
-  'trending':     { telugu: 'telugu trending', hindi: 'hindi trending', tamil: 'tamil trending', kannada: 'kannada trending', malayalam: 'malayalam trending', punjabi: 'punjabi trending', marathi: 'marathi trending', bengali: 'bengali trending', gujarati: 'gujarati trending', odia: 'odia trending', assamese: 'assamese trending', urdu: 'urdu trending', bhojpuri: 'bhojpuri trending', english: 'english trending' },
-  'top-charts':   { telugu: 'telugu chart', hindi: 'hindi chart', tamil: 'tamil chart', kannada: 'kannada chart', malayalam: 'malayalam chart', punjabi: 'punjabi chart', marathi: 'marathi chart', bengali: 'bengali chart', gujarati: 'gujarati chart', odia: 'odia chart', assamese: 'assamese chart', urdu: 'urdu chart', bhojpuri: 'bhojpuri chart', english: 'global chart' },
-  'classics':     { telugu: 'ghantasala spb telugu classic', hindi: 'mukesh lata classic hindi', tamil: 'ilaiyaraaja classic', kannada: 'rajkumar classic kannada', malayalam: 'yesudas classic', punjabi: 'punjabi classic', marathi: 'lata classic marathi', bengali: 'hemanta classic', gujarati: 'classic gujarati', odia: 'classic odia', assamese: 'bhupen hazarika', urdu: 'nusrat classic', bhojpuri: 'classic bhojpuri', english: 'classic rock' },
-  'mass-hits':    { telugu: 'telugu mass', hindi: 'hindi party', tamil: 'tamil mass', kannada: 'kannada mass', malayalam: 'malayalam hit', punjabi: 'punjabi bhangra', marathi: 'marathi mass', bengali: 'bengali dance', gujarati: 'gujarati garba', odia: 'odia mass', assamese: 'assamese dance', urdu: 'urdu qawwali', bhojpuri: 'bhojpuri mass', english: 'english party hits' },
-  'romance':      { telugu: 'telugu love melody', hindi: 'hindi romantic', tamil: 'tamil melody love', kannada: 'kannada love', malayalam: 'malayalam melody', punjabi: 'punjabi love', marathi: 'marathi romantic', bengali: 'bengali romantic', gujarati: 'gujarati romantic', odia: 'odia romantic', assamese: 'assamese romantic', urdu: 'urdu romantic ghazal', bhojpuri: 'bhojpuri romantic', english: 'english love songs' },
-  'throwback':    { telugu: 'telugu 90s classic', hindi: 'bollywood 90s retro', tamil: 'tamil 90s classic', kannada: 'kannada old hits', malayalam: 'malayalam old hits', punjabi: 'punjabi old hits', marathi: 'marathi old hits', bengali: 'bengali old hits', gujarati: 'gujarati old hits', odia: 'odia old hits', assamese: 'assamese old songs', urdu: 'urdu old songs', bhojpuri: 'bhojpuri old hits', english: '90s hits' },
-  'fresh-hits':   { telugu: 'latest telugu song', hindi: 'latest hindi song', tamil: 'latest tamil song', kannada: 'latest kannada song', malayalam: 'latest malayalam song', punjabi: 'latest punjabi song', marathi: 'latest marathi song', bengali: 'latest bengali song', gujarati: 'latest gujarati song', odia: 'latest odia', assamese: 'latest assamese', urdu: 'latest urdu', bhojpuri: 'latest bhojpuri', english: 'latest english song' },
-  'devotional':   { telugu: 'telugu devotional songs', hindi: 'hindi bhajan', tamil: 'tamil devotional', kannada: 'kannada devotional', malayalam: 'malayalam devotional', punjabi: 'punjabi devotional', marathi: 'marathi bhajan', bengali: 'bengali devotional', gujarati: 'gujarati bhajan', odia: 'odia devotional', assamese: 'assamese borgeet', urdu: 'urdu naat qawwali', bhojpuri: 'bhojpuri bhajan', english: 'gospel songs' },
-  'sad-songs':    { telugu: 'telugu sad songs', hindi: 'hindi sad songs', tamil: 'tamil sad melody', kannada: 'kannada sad songs', malayalam: 'malayalam sad songs', punjabi: 'punjabi sad songs', marathi: 'marathi sad songs', bengali: 'bengali sad songs', gujarati: 'gujarati sad', odia: 'odia sad', assamese: 'assamese sad', urdu: 'urdu sad ghazal', bhojpuri: 'bhojpuri sad', english: 'english sad songs' },
-  'workout':      { telugu: 'telugu gym workout high energy mass', hindi: 'hindi gym workout motivation', tamil: 'tamil energetic workout', kannada: 'kannada energetic mass', malayalam: 'malayalam fast beats', punjabi: 'punjabi workout bhangra', marathi: 'marathi energetic', bengali: 'bengali dance', gujarati: 'gujarati garba fast', odia: 'odia energetic', assamese: 'assamese dance', urdu: 'urdu fast beats', bhojpuri: 'bhojpuri high energy', english: 'workout gym cardio beats' },
-  'chill':        { telugu: 'telugu chill acoustic calm', hindi: 'hindi lofi acoustic calm', tamil: 'tamil acoustic melody', kannada: 'kannada acoustic melody', malayalam: 'malayalam chill acoustic', punjabi: 'punjabi acoustic slow', marathi: 'marathi acoustic', bengali: 'bengali acoustic', gujarati: 'gujarati acoustic', odia: 'odia acoustic', assamese: 'assamese acoustic', urdu: 'urdu slow ghazal', bhojpuri: 'bhojpuri soft melody', english: 'chill lofi acoustic relax' },
-  'party':        { telugu: 'telugu party dance dj', hindi: 'bollywood party dance club', tamil: 'tamil party kuthu dance', kannada: 'kannada party dance', malayalam: 'malayalam party songs', punjabi: 'punjabi party dance club', marathi: 'marathi party dj', bengali: 'bengali party dance', gujarati: 'gujarati garba party', odia: 'odia party dance', assamese: 'assamese party dance', urdu: 'urdu party qawwali', bhojpuri: 'bhojpuri dj party', english: 'dance club party hits' },
-}
-
-function getQuery(sectionId: string, language: string, year: number | null): string {
-  const section = SECTION_QUERIES[sectionId]
-  if (!section) return language
-  const template = section[language] ?? section['hindi'] ?? language
-  return template.replace(' {year}', year === null ? '' : ` ${year}`).trim()
-}
-
 export async function getSectionSongs(sectionId: string, language: string, page = 1): Promise<Song[]> {
   const year = new Date().getFullYear()
-  let raw = await jiosaavnSearch(getQuery(sectionId, language, year), 40, page)
+  let raw = await jiosaavnSearch(getSectionQuery(sectionId, language, year), 40, page)
   // A just-started year can have a thin catalog: fall back to the year-free query
-  if (raw.length === 0) raw = await jiosaavnSearch(getQuery(sectionId, language, null), 40, page)
+  if (raw.length === 0) raw = await jiosaavnSearch(getSectionQuery(sectionId, language, null), 40, page)
   // Few songs per album first: one compilation would otherwise fill the row with one cover
   const all = spreadByAlbum(dedupSongs(raw), MAX_PER_ALBUM_IN_ROWS)
   const userLang = language.toLowerCase()

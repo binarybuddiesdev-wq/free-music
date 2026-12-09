@@ -34,9 +34,9 @@ pnpm --filter web test:e2e:offline    # Playwright against a production build wi
 1. Audio is controlled only by `components/AudioManager.tsx`. Never create `<audio>` or `new Audio()` in pages or widgets; UI drives playback through `usePlayerStore` / `useQueueStore`.
 2. `createMediaElementSource` is called once, in `AudioManager.tsx`, and the element keeps `crossOrigin="anonymous"`. `getAudioAnalyser()` exposes the `AnalyserNode` to `VisualizerCanvas.tsx`.
 3. Start audio only through `playElement()` (`player.store.ts`) so a rejected `play()` cannot leave the UI showing "playing".
-4. Every track change has exactly one owner. After every `await` (recommendations, offline lookup, crossfade completion) re-check the current song/queue before mutating state or advancing. A crossfade is cancelled by pause, backward seek, track change and `ended` (`cancelFade`).
+4. Every track change has exactly one owner. After every `await` (recommendations, offline lookup, crossfade completion) re-check the current song/queue before mutating state or advancing. A crossfade is cancelled by pause, backward seek, track change and `ended` (`cancelFade`). Fades (crossfade, sleep timer) ramp Web Audio gain nodes (`fadeGain`, `sleepGain`), never `el.volume` (iOS ignores it, background tabs pause `requestAnimationFrame`); `el.volume` is only the user's volume.
 5. Bitrate: JioSaavn URLs end in `_48.mp4`, `_160.mp4` or `_320.mp4`; switch with `getAudioQualityUrl(url, quality)`, never by hand.
-6. Offline audio lives in IndexedDB (`free_music_db` / `downloaded_songs`, `lib/offline-storage.ts`). `AudioManager` plays it from a blob URL; always revoke the previous blob URL on track change. Writes resolve on transaction commit, not on the request.
+6. Offline audio lives in IndexedDB (`free_music_db` / `downloaded_songs`, `lib/offline-storage.ts`). `AudioManager` plays it from a blob URL; always revoke the previous blob URL on track change. Writes resolve on transaction commit, not on the request. The next track may be buffered in memory by `PrefetchSlot` (`lib/prefetch-cache.ts`); the slot owns its blob URL until `take()` hands it over, and every other path revokes it.
 
 ### Data and API
 7. `searchSongs` is for the search box; `getSectionSongs` is for curated carousels. Never route sections through `searchSongs`' relevance filter.
@@ -45,9 +45,10 @@ pnpm --filter web test:e2e:offline    # Playwright against a production build wi
 10. User-supplied files are validated completely before any state is written (`lib/library-backup.ts` for backup import).
 
 ### UI
-11. Colors come from CSS variables in `app/globals.css`: `--bg-base`, `--bg-surface`, `--bg-elevated`, `--panel-bg`, `--text-primary/secondary/tertiary`, `--border`. The expanded player's artwork panel uses the theme-independent `--media-*` tokens. Do not hardcode dark-only colors (`#030303`, `#0f0f0f`, `#1f1f1f`).
+11. Colors come from CSS variables in `app/globals.css`: `--bg-base`, `--bg-surface`, `--bg-elevated`, `--panel-bg`, `--text-primary/secondary/tertiary`, `--border`. The expanded player's artwork panel uses the theme-independent `--media-*` tokens. Do not hardcode dark-only colors (`#030303`, `#0f0f0f`, `#1f1f1f`). The brand red is `--accent` / `--accent-strong`, the artwork-matched color is `--tint` (set by `ArtworkTint`); never write `#f00`/`#ff0000` in components.
 12. Font sizes are `rem` (the Settings font-size choice changes the root size). No pixel `fontSize`; the lyrics size is the one user-controlled exception.
 13. The mini player is fixed at the bottom: reserve space with `var(--player-inset)`, never a literal `67`.
+14a. Interaction feel: hover, press and focus styles are CSS (`hover-*`, `hover-fade`, `pressable` utilities in `globals.css`), never `onMouseEnter`/`onMouseLeave` style mutation (sticks on touch, re-renders cards). Images use `FadeImage`; toasts go through `showToast(msg, { actionLabel, onAction })` (identical messages collapse); drawers and menus use `useDialogFocus`.
 14. Keyboard: handlers on clickable rows use `onEnterSpace`, which ignores keys bubbling from nested controls. Global shortcuts skip interactive targets and already-handled events.
 
 ### Platform

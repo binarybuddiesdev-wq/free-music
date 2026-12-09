@@ -7,6 +7,7 @@ import { useFreshSongs } from './useFreshSongs'
 import { CarouselRow } from './CarouselRow'
 import { SongCard } from './SongCard'
 import { SkeletonCard } from './SkeletonCard'
+import { LazyMount } from '@/components/ui/LazyMount'
 import type { Song } from '@/types/music'
 
 interface SectionRowProps {
@@ -16,13 +17,22 @@ interface SectionRowProps {
   languageOverride?: string
 }
 
-export function SectionRow({ id, title, languageOverride }: SectionRowProps) {
+/** Rows below the fold fetch only when they approach the viewport, which keeps the first paint fast and under the API rate limit. */
+export function SectionRow(props: SectionRowProps) {
+  return (
+    <LazyMount>
+      <SectionRowContent {...props} />
+    </LazyMount>
+  )
+}
+
+function SectionRowContent({ id, title, languageOverride }: SectionRowProps) {
   const storeLanguage = useSettingsStore((s) => s.language)
   const language = languageOverride ?? storeLanguage
   const page = sessionPage(`section:${id}:${language}`)
   const { data, isLoading } = useQuery<{ songs: Song[] }>({
     queryKey: ['section', id, language, page],
-    queryFn: () => fetchSectionSongs(id, language, page),
+    queryFn: ({ signal }) => fetchSectionSongs(id, language, page, fetch, signal),
   })
 
   // One song shows once per page, even when it is listed under different ids

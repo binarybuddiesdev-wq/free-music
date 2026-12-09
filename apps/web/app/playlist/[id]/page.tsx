@@ -1,7 +1,8 @@
 'use client'
+import { DownloadAllButton } from '@/components/ui/DownloadAllButton'
 import { useRouter, useParams } from 'next/navigation'
 import { useState, useEffect, Suspense } from 'react'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useQuery } from '@tanstack/react-query'
 import { useLibraryStore } from '@/stores/library.store'
 import { usePlayerStore } from '@/stores/player.store'
@@ -52,8 +53,7 @@ function SortablePlaylistItem({
           background: isCurrent ? 'var(--panel-bg)' : 'transparent',
           transition: 'background .1s',
         }}
-        onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)' }}
-        onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.background = isCurrent ? 'var(--panel-bg)' : 'transparent' }}
+        className="hover-bg hover-group"
         onClick={onPlay}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay() } }}
         onContextMenu={e => onContextMenu(e, song)}
@@ -72,20 +72,20 @@ function SortablePlaylistItem({
           </svg>
         </button>
 
-        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
+        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
           {isCurrent && isPlaying ? (
-            <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16" style={{ marginLeft: 'auto' }}>
+            <svg viewBox="0 0 24 24" fill="var(--accent)" width="16" height="16" style={{ marginLeft: 'auto' }}>
               <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
             </svg>
           ) : index + 1}
         </div>
 
         <div style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
-          {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
+          {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {song.title}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
@@ -95,10 +95,10 @@ function SortablePlaylistItem({
 
         <button
           onClick={(e) => { e.stopPropagation(); onRemove() }}
-          style={{ width: 28, height: 28, borderRadius: '50%', background: 'transparent', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0, transition: 'opacity .15s, color .15s' }}
-          onMouseEnter={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ff0000' }}
-          onMouseLeave={e => { e.currentTarget.style.opacity = '0'; e.currentTarget.style.color = 'var(--text-tertiary)' }}
+          style={{ width: 28, height: 28, borderRadius: '50%', background: 'transparent', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          className="hover-fade touch-visible hover-accent"
           title="Remove from playlist"
+          aria-label="Remove from playlist"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
         </button>
@@ -185,7 +185,7 @@ function PlaylistContent() {
               <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
             </button>
             <div style={{ width: 140, height: 140, borderRadius: 8, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0, position: 'relative' }}>
-              {first?.image && <Image src={first.image} alt="Playlist" fill sizes="140px" style={{ objectFit: 'cover' }} unoptimized />}
+              {first?.image && <FadeImage src={first.image} alt="Playlist" fill sizes="140px" style={{ objectFit: 'cover' }} unoptimized />}
             </div>
             <div style={{ flex: 1, minWidth: 260 }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Playlist</div>
@@ -195,7 +195,7 @@ function PlaylistContent() {
                 <button
                   onClick={() => playSong(publicSongs[0], publicSongs, 0)}
                   style={{
-                    background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 22px',
+                    background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 22px',
                     fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
                   }}
                 >
@@ -216,6 +216,7 @@ function PlaylistContent() {
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
                 </button>
+                <DownloadAllButton songs={publicSongs} />
               </div>
             </div>
           </div>
@@ -235,15 +236,14 @@ function PlaylistContent() {
                     borderRadius: 6, cursor: 'pointer', background: isCurrent ? 'var(--panel-bg)' : 'transparent',
                     transition: 'background .12s ease',
                   }}
-                  onMouseEnter={(e) => { if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)' }}
-                  onMouseLeave={(e) => { if (!isCurrent) e.currentTarget.style.background = 'transparent' }}
+                  className="hover-bg"
                 >
-                  <div style={{ width: 24, textAlign: 'center', fontSize: '0.75rem', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)' }}>{i + 1}</div>
+                  <div style={{ width: 24, textAlign: 'center', fontSize: '0.75rem', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)' }}>{i + 1}</div>
                   <div style={{ width: 38, height: 38, borderRadius: 3, overflow: 'hidden', position: 'relative', flexShrink: 0, background: 'var(--panel-bg)' }}>
-                    {song.image && <Image src={song.image} alt={song.title} fill sizes="38px" style={{ objectFit: 'cover' }} unoptimized />}
+                    {song.image && <FadeImage src={song.image} alt={song.title} fill sizes="38px" style={{ objectFit: 'cover' }} unoptimized />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.title}</div>
+                    <div style={{ fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.title}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', flexShrink: 0 }}>{formatDuration(song.duration)}</div>
@@ -259,7 +259,7 @@ function PlaylistContent() {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-tertiary)' }}>
         <div style={{ fontSize: '1rem' }}>Playlist not found</div>
-        <button onClick={() => router.back()} style={{ marginTop: 16, padding: '8px 16px', background: '#ff0000', border: 'none', borderRadius: 20, color: '#fff', cursor: 'pointer' }}>
+        <button onClick={() => router.back()} style={{ marginTop: 16, padding: '8px 16px', background: 'var(--accent)', border: 'none', borderRadius: 20, color: '#fff', cursor: 'pointer' }}>
           Go back
         </button>
       </div>
@@ -281,7 +281,7 @@ function PlaylistContent() {
             <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 0 }}>
               {playlist.songs.slice(0, 4).map((song, i) => (
                 <div key={i} style={{ position: 'relative' }}>
-                  {song.image && <Image src={song.image} alt={song.title} fill sizes="60px" style={{ objectFit: 'cover' }} unoptimized />}
+                  {song.image && <FadeImage src={song.image} alt={song.title} fill sizes="60px" style={{ objectFit: 'cover' }} unoptimized />}
                 </div>
               ))}
             </div>
@@ -325,7 +325,7 @@ function PlaylistContent() {
               <>
                 <button
                   onClick={() => playSong(playlist.songs[0], playlist.songs, 0)}
-                  style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -340,11 +340,12 @@ function PlaylistContent() {
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
                 </button>
+                <DownloadAllButton songs={playlist.songs} />
               </>
             )}
             <button
               onClick={() => { deletePlaylist(playlistId); router.back() }}
-              style={{ background: 'transparent', color: '#ff0000', border: '1px solid rgba(255,0,0,.5)', borderRadius: 20, padding: '7px 14px', fontSize: '0.8125rem', cursor: 'pointer' }}
+              style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid rgba(255,0,0,.5)', borderRadius: 20, padding: '7px 14px', fontSize: '0.8125rem', cursor: 'pointer' }}
             >
               Delete
             </button>

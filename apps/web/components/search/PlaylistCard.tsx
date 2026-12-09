@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -17,7 +17,6 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const playSong = usePlayerStore((s) => s.playSong)
-  const [hovered, setHovered] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const handleCardClick = () => {
@@ -52,12 +51,11 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
 
   return (
     <div
+      className="hover-group hover-bg"
       role="button"
       tabIndex={0}
       onClick={handleCardClick}
       onKeyDown={(e) => onEnterSpace(e, handleCardClick)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         width: 170,
         display: 'flex',
@@ -67,7 +65,6 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
         padding: 8,
         borderRadius: 8,
         transition: 'background .15s ease',
-        background: hovered ? 'var(--panel-bg)' : 'transparent',
       }}
       title={`Open playlist: ${playlist.title}`}
     >
@@ -84,7 +81,7 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
         }}
       >
         {playlist.image ? (
-          <Image
+          <FadeImage
             src={playlist.image}
             alt={playlist.title}
             fill
@@ -100,6 +97,7 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
 
         {/* Hover / Loading Play Overlay */}
         <div
+          className={loading ? "hover-fade is-on" : "hover-fade"}
           style={{
             position: 'absolute',
             inset: 0,
@@ -107,8 +105,6 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: hovered || loading ? 1 : 0,
-            transition: 'opacity .18s ease',
           }}
         >
           <button
@@ -118,7 +114,7 @@ export function PlaylistCard({ playlist }: PlaylistCardProps) {
               width: 44,
               height: 44,
               borderRadius: '50%',
-              background: '#ff0000',
+              background: 'var(--accent)',
               color: '#fff',
               border: 'none',
               cursor: 'pointer',

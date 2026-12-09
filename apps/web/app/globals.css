@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
+/* Self-hosted variable fonts (no render-blocking third-party stylesheet). Telugu only downloads when a
+   page actually contains Telugu text (unicode-range). */
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/roboto-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Noto Sans Telugu';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/noto-sans-telugu.woff2) format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0B83, U+0C00-0C7F, U+1CD5-1CD6, U+1CD8, U+1CDA, U+1CF2, U+200C-200D, U+25CC;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { height: 100%; background: var(--bg-base, #0f0f0f); color-scheme: dark; }
 html[data-theme="light"] { color-scheme: light; }
@@ -7,7 +26,9 @@ body {
   height: 100%;
   background: var(--bg-base, #0f0f0f);
   color: var(--text-primary, #fff);
-  font-family: Roboto, system-ui, sans-serif;
+  font-family: Roboto, 'Noto Sans Telugu', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -18,8 +39,8 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
-*:focus-visible { outline: 2px solid #ff4d4d; outline-offset: 2px; }
-input[type='range']:focus-visible { outline: 2px solid #ff4d4d; outline-offset: 4px; }
+*:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+input[type='range']:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 4px; }
 
 /* Hide scrollbar track for carousels */
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -92,6 +113,13 @@ nextjs-portal { display: none !important; }
   --media-chip-bg: rgba(255,255,255,.1);
   --media-chip-active-bg: #ffffff;
   --media-chip-active-fg: #000000;
+  /* Brand accent: every red in the UI comes from here */
+  --accent: #ff0000;
+  --accent-strong: #cc0000;
+  --accent-focus: #ff4d4d;
+  /* Per-song tint, set by the expanded player from the artwork; falls back to the accent */
+  --tint: var(--accent);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
 }
 
 :root, [data-theme="dark"] {
@@ -236,3 +264,106 @@ select:focus {
 select:hover {
   border-color: var(--border) !important;
 }
+
+/* ── Interaction feel ── */
+
+/* Press feedback: uses the independent scale property so it never fights an element's own transform */
+button, [role='button'], [role='menuitem'], a, .pressable {
+  transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+  transition-duration: .15s;
+  transition-timing-function: var(--ease-out);
+}
+button:not(:disabled):active, [role='button']:active, [role='menuitem']:active, a:active, .pressable:active {
+  scale: .96;
+}
+.pressable-soft:active { scale: .985; }
+
+/* Hover styles only where a real hover exists: touch screens never get a stuck hover */
+@media (hover: hover) {
+  .hover-bg:not(:disabled):hover { background: var(--panel-bg) !important; }
+  .hover-bg-border:not(:disabled):hover { background: var(--border) !important; }
+  .hover-bg-elevated:not(:disabled):hover { background: var(--bg-elevated) !important; }
+  .hover-bg-danger:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 8%, transparent) !important; }
+  .hover-text:hover { color: var(--text-primary) !important; }
+  .hover-accent:hover { color: var(--accent) !important; opacity: 1 !important; }
+  .hover-lift:hover { transform: translateY(-2px); }
+  .hover-scale:hover { transform: scale(1.03); }
+  .hover-reveal { opacity: 0; transform: translateY(8px); }
+  .hover-group:hover .hover-reveal, .hover-reveal:focus-visible { opacity: 1; transform: translateY(0); }
+}
+@media (hover: none) {
+  /* No hover: the play affordance of a card is always visible */
+  .hover-reveal { opacity: 1; transform: none; }
+}
+/* Overlay/controls that fade in when the card is hovered or focused; .touch-visible keeps them on touch screens */
+.hover-fade { transition: opacity .18s var(--ease-out); }
+@media (hover: hover) {
+  .hover-fade { opacity: 0; }
+  .hover-group:hover .hover-fade, .hover-fade:focus-within, .hover-fade:focus-visible { opacity: 1; }
+  .hover-group:hover .hover-zoom { transform: scale(1.03); }
+}
+@media (hover: none) {
+  .hover-fade { opacity: 0; }
+  .hover-fade.touch-visible { opacity: 1; }
+}
+.hover-fade.is-on { opacity: 1 !important; }
+.hover-reveal { transition: opacity .2s var(--ease-out), transform .2s var(--ease-out), background-color .15s, scale .15s; }
+
+/* Artwork fades in once decoded instead of popping */
+.img-fade { opacity: 0; transition: opacity .35s var(--ease-out); }
+.img-fade.img-loaded { opacity: 1; }
+
+/* Long lists only lay out and paint the rows that are on screen */
+.cv-row { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.cv-card { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+
+/* Shimmer for loading placeholders */
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--panel-bg) 25%, var(--border) 50%, var(--panel-bg) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ── Expanded player: slides up from the mini player, down on close ── */
+@keyframes epIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes epOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(24px); } }
+.ep-enter { animation: epIn .32s var(--ease-out) both; }
+.ep-exit { animation: epOut .22s ease-in both; pointer-events: none; }
+
+/* Grab handle: only on mobile, where the player is a full-width sheet */
+.ep-grabber { display: none; width: 100%; height: 28px; align-items: center; justify-content: center; touch-action: none; cursor: grab; position: relative; z-index: 2; }
+.ep-grabber span { width: 40px; height: 4px; border-radius: 2px; background: var(--on-media-muted); opacity: .6; }
+@media (max-width: 767px) { .ep-grabber { display: flex; } }
+
+/* Artwork morphs between the mini player thumbnail and the expanded cover */
+::view-transition-group(player-art) { animation-duration: .35s; animation-timing-function: var(--ease-out); }
+::view-transition-old(player-art), ::view-transition-new(player-art) { height: 100%; object-fit: cover; }
+
+/* ── Mini player progress ── */
+.mp-progress { width: 100%; height: 16px; margin-bottom: -10px; position: relative; cursor: pointer; touch-action: none; z-index: 1; }
+.mp-progress-track { position: absolute; left: 0; right: 0; bottom: 10px; height: 3px; background: var(--panel-bg); transition: height .15s var(--ease-out); }
+.mp-progress:hover .mp-progress-track, .mp-progress:focus-visible .mp-progress-track, .mp-progress.is-dragging .mp-progress-track { height: 5px; }
+.mp-progress-fill { position: absolute; inset: 0; transform-origin: left center; background: var(--tint); transition: transform .25s linear; will-change: transform; }
+.mp-progress.is-dragging .mp-progress-fill { transition: none; }
+.mp-progress-thumb { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 4px rgba(0,0,0,.4); opacity: 0; transition: opacity .15s; }
+.mp-progress:hover .mp-progress-thumb, .mp-progress:focus-visible .mp-progress-thumb, .mp-progress.is-dragging .mp-progress-thumb { opacity: 1; }
+@media (hover: none) { .mp-progress-thumb { opacity: 1; } }
+
+/* ── Toasts ── */
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(92vw, 440px); background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 14px 10px 20px; border-radius: 24px; font-size: .8125rem; box-shadow: 0 4px 16px rgba(0,0,0,.4); animation: toastIn .25s var(--ease-out); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+.toast-action { background: transparent; border: 0; color: var(--accent); font-weight: 700; font-size: .8125rem; cursor: pointer; padding: 4px 8px; border-radius: 12px; }
+.toast-count { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+
+/* The play button replaces the now-playing bars while a card is hovered */
+@media (hover: hover) {
+  .hover-group:hover .now-playing-bars { opacity: 0; }
+}
+
+/* Header search box: focus styling in CSS (was JS focus/blur handlers) */
+.search-input { transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.search-input:focus { border-color: var(--accent) !important; background: var(--bg-elevated) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* content-visibility clips to the box: keep the keyboard focus ring inside it */
+.cv-row:focus-visible, .cv-card:focus-visible { outline-offset: -2px; }

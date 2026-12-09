@@ -8,9 +8,10 @@ import { useUIStore } from '@/stores/ui.store'
 import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { ContextMenu } from '@/components/ui/ContextMenu'
+import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { formatDuration, sizedImage } from '@/lib/utils'
 import type { Song } from '@/types/music'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 
 function SortableQueueItem({
   song,
@@ -53,8 +54,7 @@ function SortableQueueItem({
           background: isCurrent ? 'var(--panel-bg)' : 'transparent',
           transition: 'background .1s',
         }}
-        onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)' }}
-        onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.background = isCurrent ? 'var(--panel-bg)' : 'transparent' }}
+        className="hover-bg"
         onClick={onPlay}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay() } }}
         onContextMenu={e => onContextMenu(e, song)}
@@ -72,20 +72,20 @@ function SortableQueueItem({
           </svg>
         </button>
 
-        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
+        <div style={{ width: 36, textAlign: 'right', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
           {isCurrent && isPlaying ? (
-            <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16" style={{ marginLeft: 'auto' }}>
+            <svg viewBox="0 0 24 24" fill="var(--accent)" width="16" height="16" style={{ marginLeft: 'auto' }}>
               <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
             </svg>
           ) : index + 1}
         </div>
 
         <div style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
-          {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
+          {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {song.title}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
@@ -97,8 +97,7 @@ function SortableQueueItem({
           <button
             onClick={(e) => { e.stopPropagation(); onRemove() }}
             style={{ width: 28, height: 28, borderRadius: '50%', background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.7, transition: 'opacity .15s, color .15s' }}
-            onMouseEnter={e => { e.currentTarget.style.color = '#ff0000'; e.currentTarget.style.opacity = '1' }}
-            onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.opacity = '0.7' }}
+            className="hover-accent"
             title="Remove from queue"
             aria-label={`Remove ${song.title} from queue`}
           >
@@ -109,6 +108,8 @@ function SortableQueueItem({
     </div>
   )
 }
+
+const isFullScreenViewport = () => window.matchMedia('(max-width: 767px)').matches
 
 export function QueueDrawer() {
   const queue = useQueueStore((s) => s.queue)
@@ -149,6 +150,10 @@ export function QueueDrawer() {
     setMounted(true)
   }, [])
 
+  // A dialog for keyboard/screen-reader users; Tab is only confined when the drawer covers the screen
+  const drawerRef = useRef<HTMLElement>(null)
+  useDialogFocus(drawerRef, mounted && queueOpen, { trap: isFullScreenViewport })
+
   // Escape closes the drawer, like every other transient panel in the app
   useEffect(() => {
     if (!queueOpen) return
@@ -163,6 +168,8 @@ export function QueueDrawer() {
 
   return (
     <aside
+      ref={drawerRef}
+      role="dialog"
       aria-label="Up next queue"
       className="fade-in"
       style={{
@@ -199,8 +206,7 @@ export function QueueDrawer() {
           <button
             onClick={() => setQueueOpen(false)}
             style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            className="hover-bg"
             aria-label="Close queue"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -219,7 +225,7 @@ export function QueueDrawer() {
         flexShrink: 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style={{ color: autoplay ? '#ff0000' : 'var(--text-tertiary)' }}>
+          <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" style={{ color: autoplay ? 'var(--accent)' : 'var(--text-tertiary)' }}>
             <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
           </svg>
           <div>
@@ -234,7 +240,7 @@ export function QueueDrawer() {
             height: 22,
             borderRadius: 11,
             border: 'none',
-            background: autoplay ? '#ff0000' : 'rgba(128,128,128,.35)',
+            background: autoplay ? 'var(--accent)' : 'rgba(128,128,128,.35)',
             cursor: 'pointer',
             position: 'relative',
             transition: 'background .15s',

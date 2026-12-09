@@ -1,7 +1,8 @@
 'use client'
+import { DownloadAllButton } from '@/components/ui/DownloadAllButton'
 import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useQuery } from '@tanstack/react-query'
 import { usePlayerStore } from '@/stores/player.store'
 import { ContextMenu } from '@/components/ui/ContextMenu'
@@ -107,7 +108,7 @@ export default function AlbumDetailPage() {
               }}
             >
               {albumImage && (
-                <Image src={albumImage} alt={albumTitle} fill sizes="220px" style={{ objectFit: 'cover' }} unoptimized />
+                <FadeImage src={albumImage} alt={albumTitle} fill sizes="220px" style={{ objectFit: 'cover' }} unoptimized />
               )}
             </div>
 
@@ -129,7 +130,7 @@ export default function AlbumDetailPage() {
                 <button
                   onClick={() => handlePlayAll(0)}
                   style={{
-                    background: '#ff0000',
+                    background: 'var(--accent)',
                     color: '#fff',
                     border: 'none',
                     borderRadius: 24,
@@ -170,6 +171,7 @@ export default function AlbumDetailPage() {
                   </svg>
                   <span>Shuffle</span>
                 </button>
+                <DownloadAllButton songs={songs} />
               </div>
             </div>
           </div>
@@ -199,16 +201,11 @@ export default function AlbumDetailPage() {
                     background: isCurrent ? 'var(--panel-bg)' : 'transparent',
                     transition: 'background .12s ease',
                   }}
-                  onMouseEnter={(e) => {
-                    if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)'
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isCurrent) e.currentTarget.style.background = 'transparent'
-                  }}
+                  className="hover-bg cv-row"
                 >
-                  <div style={{ width: 28, textAlign: 'center', fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontWeight: isCurrent ? 700 : 400 }}>
+                  <div style={{ width: 28, textAlign: 'center', fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)', fontWeight: isCurrent ? 700 : 400 }}>
                     {isCurrent && isPlaying ? (
-                      <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16">
+                      <svg viewBox="0 0 24 24" fill="var(--accent)" width="16" height="16">
                         <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
                       </svg>
                     ) : (
@@ -217,7 +214,7 @@ export default function AlbumDetailPage() {
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.875rem', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#ff0000' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '0.875rem', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {song.title}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>

@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useRef, useState, forwardRef } from 'react'
 import { usePlayerStore } from '@/stores/player.store'
 import { useQueueStore } from '@/stores/queue.store'
@@ -7,6 +7,9 @@ import { useLibraryStore } from '@/stores/library.store'
 import { useUIStore } from '@/stores/ui.store'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { formatDuration, sizedImage } from '@/lib/utils'
+import { classifySwipe } from '@/lib/swipe'
+import { tap } from '@/lib/haptics'
+import { setExpandedAnimated } from '@/components/player/expand'
 
 export function MiniPlayer() {
   const currentSong = usePlayerStore((s) => s.currentSong)
@@ -15,7 +18,6 @@ export function MiniPlayer() {
   const togglePlay = usePlayerStore((s) => s.togglePlay)
   const next = usePlayerStore((s) => s.next)
   const prev = usePlayerStore((s) => s.prev)
-  const setExpanded = usePlayerStore((s) => s.setExpanded)
   const isExpanded = usePlayerStore((s) => s.isExpanded)
   const shuffleOn = useQueueStore((s) => s.shuffleOn)
   const toggleShuffle = useQueueStore((s) => s.toggleShuffle)
@@ -26,6 +28,9 @@ export function MiniPlayer() {
   const toggleQueue = useUIStore((s) => s.toggleQueue)
 
   const moreRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<{ x: number; y: number; t: number } | null>(null)
+  // A swipe must not also be handled as a tap that expands the player
+  const swallowClickRef = useRef(false)
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null)
 
   if (!currentSong) return null
@@ -48,12 +53,13 @@ export function MiniPlayer() {
 
         {/* ── LEFT: prev / play / next + timestamp ── */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-          <IcoBtn onClick={prev} title="Previous">
+          <IcoBtn onClick={() => { tap(); prev() }} title="Previous">
             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
           </IcoBtn>
           <button
-            onClick={togglePlay}
+            onClick={() => { tap('medium'); togglePlay() }}
             title={isPlaying ? 'Pause' : 'Play'}
+            className="hover-bg"
             aria-label={isPlaying ? 'Pause' : 'Play'}
             style={{ background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4 }}
           >
@@ -65,7 +71,7 @@ export function MiniPlayer() {
               <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M8 5v14l11-7z"/></svg>
             )}
           </button>
-          <IcoBtn onClick={next} title="Next">
+          <IcoBtn onClick={() => { tap(); next() }} title="Next">
             <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
           </IcoBtn>
           <PlaybackTime />
@@ -73,11 +79,35 @@ export function MiniPlayer() {
 
         {/* ── CENTER: thumbnail + title + artist•album•year ── */}
         <div
-          style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', minWidth: 0, padding: '0 24px', cursor: 'pointer' }}
-          onClick={() => setExpanded(!isExpanded)}
+          style={{ flex: 1, alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', minWidth: 0, padding: '0 24px', cursor: 'pointer', touchAction: 'pan-y' }}
+          onClick={() => {
+            if (swallowClickRef.current) {
+              swallowClickRef.current = false
+              return
+            }
+            setExpandedAnimated(!isExpanded)
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse') return
+            swipeRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp }
+          }}
+          onPointerCancel={() => { swipeRef.current = null }}
+          onPointerUp={(e) => {
+            const start = swipeRef.current
+            swipeRef.current = null
+            if (!start) return
+            const dir = classifySwipe({ dx: e.clientX - start.x, dy: e.clientY - start.y, dt: e.timeStamp - start.t })
+            if (!dir) return
+            swallowClickRef.current = true
+            // The flag only guards the click that immediately follows this pointer-up
+            window.setTimeout(() => { swallowClickRef.current = false }, 0)
+            if (dir === 'left') { tap(); next() }
+            else if (dir === 'right') { tap(); prev() }
+            else if (dir === 'up') setExpandedAnimated(true)
+          }}
         >
-          <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', flexShrink: 0, position: 'relative', background: 'var(--panel-bg)' }}>
-            {currentSong.image && <Image src={sizedImage(currentSong.image, 150)} alt={currentSong.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
+          <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', flexShrink: 0, position: 'relative', background: 'var(--panel-bg)', viewTransitionName: isExpanded ? 'none' : 'player-art' }}>
+            {currentSong.image && <FadeImage src={sizedImage(currentSong.image, 150)} alt={currentSong.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
           </div>
           <div style={{ minWidth: 0, textAlign: 'center' }}>
             <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -93,7 +123,7 @@ export function MiniPlayer() {
 
         {/* ── RIGHT: like · dislike · more · volume · repeat · shuffle · expand ── */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexShrink: 0 }}>
-<IcoBtn onClick={() => toggleLike(currentSong)} title={liked ? 'Unlike' : 'Like'} active={liked}>
+<IcoBtn onClick={() => { tap(liked ? 'light' : 'success'); toggleLike(currentSong) }} title={liked ? 'Unlike' : 'Like'} active={liked}>
             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-1.91l-.01-.01L23 10z"/></svg>
           </IcoBtn>
           <IcoBtn
@@ -112,7 +142,7 @@ export function MiniPlayer() {
             <div style={{ position: 'relative', display: 'flex' }}>
               <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
               {repeatMode === 'one' && (
-                <span style={{ position: 'absolute', top: -5, right: -5, fontSize: '0.5rem', fontWeight: 800, color: '#fff', background: '#cc0000', borderRadius: 3, padding: '0 2px', lineHeight: '12px' }}>1</span>
+                <span style={{ position: 'absolute', top: -5, right: -5, fontSize: '0.5rem', fontWeight: 800, color: '#fff', background: 'var(--accent-strong)', borderRadius: 3, padding: '0 2px', lineHeight: '12px' }}>1</span>
               )}
             </div>
           </IcoBtn>
@@ -132,7 +162,7 @@ export function MiniPlayer() {
           <IcoBtn onClick={toggleQueue} title="Open queue">
             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
           </IcoBtn>
-          <IcoBtn onClick={() => setExpanded(!isExpanded)} title={isExpanded ? 'Minimize player' : 'Expand player'}>
+          <IcoBtn onClick={() => setExpandedAnimated(!isExpanded)} title={isExpanded ? 'Minimize player' : 'Expand player'}>
             {isExpanded
               ? <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
               : <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6 1.41 1.41z"/></svg>
@@ -156,6 +186,7 @@ function MiniProgressBar() {
   const seek = usePlayerStore((s) => s.seek)
   const barRef = useRef<HTMLDivElement>(null)
   const isDraggingRef = useRef(false)
+  const [isDragging, setIsDragging] = useState(false)
   const pct = duration ? Math.min(100, (progress / duration) * 100) : 0
 
   function seekFromClientX(clientX: number) {
@@ -168,6 +199,7 @@ function MiniProgressBar() {
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!duration) return
     isDraggingRef.current = true
+    setIsDragging(true)
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
@@ -184,6 +216,7 @@ function MiniProgressBar() {
   function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
     if (isDraggingRef.current) {
       isDraggingRef.current = false
+      setIsDragging(false)
       try {
         e.currentTarget.releasePointerCapture(e.pointerId)
       } catch {
@@ -195,6 +228,7 @@ function MiniProgressBar() {
   return (
     <div
       ref={barRef}
+      className={isDragging ? 'mp-progress is-dragging' : 'mp-progress'}
       role="slider"
       aria-label="Playback progress"
       aria-valuemin={0}
@@ -215,11 +249,11 @@ function MiniProgressBar() {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      style={{ width: '100%', height: 6, padding: '1.5px 0', background: 'transparent', cursor: 'pointer', position: 'relative', touchAction: 'none' }}
     >
-      <div style={{ width: '100%', height: 3, background: 'var(--panel-bg)', position: 'relative' }}>
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, background: '#f00', transition: isDraggingRef.current ? 'none' : 'width .1s linear' }} />
-        <div style={{ position: 'absolute', top: '50%', left: `${pct}%`, transform: 'translate(-50%,-50%)', width: 10, height: 10, borderRadius: '50%', background: '#f00', boxShadow: '0 0 3px rgba(255,0,0,.6)' }} />
+      <div className="mp-progress-track">
+        {/* transform instead of width: no layout per tick, and the 4 Hz updates glide */}
+        <div className="mp-progress-fill" style={{ transform: `scaleX(${pct / 100})` }} />
+        <div className="mp-progress-thumb" style={{ left: `${pct}%` }} />
       </div>
     </div>
   )
@@ -244,14 +278,13 @@ const IcoBtn = forwardRef<HTMLButtonElement, { onClick?: () => void; children: R
         onClick={onClick}
         title={title}
         aria-label={title}
+        className="hover-bg hover-text"
         style={{
           background: 'transparent', border: 0, padding: 9, borderRadius: '50%',
-          color: active ? '#ff0000' : 'var(--text-secondary)',
+          color: active ? 'var(--accent)' : 'var(--text-secondary)',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'color .12s, background .12s', flexShrink: 0,
+          flexShrink: 0,
         }}
-        onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'var(--panel-bg)' }}
-        onMouseLeave={e => { e.currentTarget.style.color = active ? '#ff0000' : 'var(--text-secondary)'; e.currentTarget.style.background = 'transparent' }}
       >
         {children}
       </button>

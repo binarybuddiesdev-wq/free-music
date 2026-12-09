@@ -1,16 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  searchSongs,
-  searchAlbums,
-  searchArtists,
-  searchPlaylists,
-  getAlbumDetails,
-  getPlaylistSongs,
-  getArtistDetails,
-  getSectionSongs,
-  getSongRecommendations,
-  suggestSongs,
-} from '@/lib/saavn'
+import { musicProvider } from '@/lib/music-provider'
 import {
   sanitizeString,
   sanitizeSafeId,
@@ -24,7 +13,7 @@ import { logger } from '@/lib/logger'
 export async function GET(req: NextRequest) {
   const isSuggest = req.nextUrl.searchParams.get('suggest') === '1'
   // Typeahead gets its own, larger bucket so typing can't exhaust the page-load budget
-  const guard = isSuggest ? guardRequest(req, 'suggest', 120) : guardRequest(req, 'search', 60)
+  const guard = isSuggest ? guardRequest(req, 'suggest', 180) : guardRequest(req, 'search', 120)
   if (guard.blocked) return guard.blocked
   const successHeaders = guard.successHeaders
 
@@ -42,14 +31,14 @@ export async function GET(req: NextRequest) {
 
   try {
     if (isSuggest) {
-      const songs = q ? await suggestSongs(q, lang) : []
+      const songs = q ? await musicProvider.suggestSongs(q, lang) : []
       return NextResponse.json({ type: 'suggestions', page: 1, songs, results: songs }, { headers: successHeaders })
     }
 
     // 0. Recommendations / Radio mode lookup
     if (recommendSongId) {
       const artist = sanitizeString(searchParams.get('artist'), 100) || undefined
-      const songs = await getSongRecommendations(recommendSongId, artist, lang)
+      const songs = await musicProvider.getSongRecommendations(recommendSongId, artist, lang)
       return NextResponse.json(
         { type: 'recommendations', page: 1, songs, results: songs },
         { headers: successHeaders }
@@ -58,7 +47,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Specific album songs lookup
     if (albumId) {
-      const { album, songs } = await getAlbumDetails(albumId)
+      const { album, songs } = await musicProvider.getAlbumDetails(albumId)
       return NextResponse.json(
         { type: 'album_songs', page: 1, album, songs, results: songs },
         { headers: successHeaders }
@@ -67,7 +56,7 @@ export async function GET(req: NextRequest) {
 
     // 2. Specific playlist songs lookup
     if (playlistId) {
-      const songs = await getPlaylistSongs(playlistId)
+      const songs = await musicProvider.getPlaylistSongs(playlistId)
       return NextResponse.json(
         { type: 'playlist_songs', page: 1, songs, results: songs },
         { headers: successHeaders }
@@ -76,7 +65,7 @@ export async function GET(req: NextRequest) {
 
     // 3. Specific artist details lookup
     if (artistId) {
-      const data = await getArtistDetails(artistId)
+      const data = await musicProvider.getArtistDetails(artistId)
       if (!data) {
         return NextResponse.json(
           { type: 'artist_details', error: 'Artist not found', artist: null, songs: [], albums: [], results: [] },
@@ -98,7 +87,7 @@ export async function GET(req: NextRequest) {
 
     // 4. Home section songs lookup
     if (section) {
-      const songs = await getSectionSongs(section, lang, page)
+      const songs = await musicProvider.getSectionSongs(section, lang, page)
       return NextResponse.json(
         { type: 'songs', page, songs, results: songs },
         { headers: successHeaders }
@@ -108,21 +97,21 @@ export async function GET(req: NextRequest) {
     // 5. Categorized searches
     switch (type) {
       case 'albums': {
-        const albums = await searchAlbums(q, lang, page)
+        const albums = await musicProvider.searchAlbums(q, lang, page)
         return NextResponse.json(
           { type: 'albums', page, results: albums, albums, songs: [] },
           { headers: successHeaders }
         )
       }
       case 'artists': {
-        const artists = await searchArtists(q, lang, page)
+        const artists = await musicProvider.searchArtists(q, lang, page)
         return NextResponse.json(
           { type: 'artists', page, results: artists, artists, songs: [] },
           { headers: successHeaders }
         )
       }
       case 'playlists': {
-        const playlists = await searchPlaylists(q, lang, page)
+        const playlists = await musicProvider.searchPlaylists(q, lang, page)
         return NextResponse.json(
           { type: 'playlists', page, results: playlists, playlists, songs: [] },
           { headers: successHeaders }
@@ -130,7 +119,7 @@ export async function GET(req: NextRequest) {
       }
       case 'songs':
       default: {
-        const songs = await searchSongs(q, lang, page)
+        const songs = await musicProvider.searchSongs(q, lang, page)
         return NextResponse.json(
           { type: 'songs', page, results: songs, songs },
           { headers: successHeaders }

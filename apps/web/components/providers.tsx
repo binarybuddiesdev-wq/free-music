@@ -1,6 +1,7 @@
 'use client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, useEffect } from 'react'
+import { QueryClient, QueryClientProvider, dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query'
+import { useState, useEffect, useLayoutEffect } from 'react'
+import { PERSIST_KEY, shouldPersistQuery, wrapPersisted, unwrapPersisted } from '@/lib/query-persist'
 import { useLibraryStore } from '@/stores/library.store'
 import { useSettingsStore, applyTheme, applyFontSize } from '@/stores/settings.store'
 import { useUIStore } from '@/stores/ui.store'
@@ -8,8 +9,59 @@ import { useQueueStore } from '@/stores/queue.store'
 import { usePlayerStore } from '@/stores/player.store'
 import { showToast } from '@/components/ui/Toast'
 
+// useLayoutEffect warns during SSR; on the server there is nothing to rehydrate anyway
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+const PERSIST_DEBOUNCE_MS = 2000
+// Keeps a pathological cache from eating the localStorage quota
+const PERSIST_MAX_BYTES = 1_500_000
+
+/** Restores the last catalogue data before first paint, then keeps it saved (debounced). */
+function useQueryCachePersistence(client: QueryClient) {
+  useIsoLayoutEffect(() => {
+    try {
+      const state = unwrapPersisted(window.localStorage.getItem(PERSIST_KEY), Date.now())
+      if (state) hydrate(client, state as DehydratedState)
+    } catch {
+      // Unreadable or incompatible cache: start empty, the network fills it
+    }
+
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const save = () => {
+      try {
+        const raw = wrapPersisted(
+          dehydrate(client, { shouldDehydrateQuery: (q) => shouldPersistQuery(q.queryKey, q.state.status) }),
+          Date.now()
+        )
+        if (raw.length <= PERSIST_MAX_BYTES) window.localStorage.setItem(PERSIST_KEY, raw)
+      } catch {
+        // Quota exceeded or storage disabled: caching is an optimisation only
+      }
+    }
+    const unsubscribe = client.getQueryCache().subscribe((event) => {
+      if (event.type !== 'updated') return
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(save, PERSIST_DEBOUNCE_MS)
+    })
+    const flush = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+        save()
+      }
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('pagehide', flush)
+      if (timer) clearTimeout(timer)
+    }
+  }, [client])
+}
+
 function StoreHydrator() {
-  useEffect(() => {
+  // Layout effect: stores are restored before the first paint, so there is no flash of default settings
+  useIsoLayoutEffect(() => {
     useLibraryStore.persist.rehydrate()
     const res = useSettingsStore.persist.rehydrate()
     if (res && typeof (res as Promise<void>).then === 'function') {
@@ -49,7 +101,7 @@ function StoreHydrator() {
                 if (!newWorker) return
                 newWorker.addEventListener('statechange', () => {
                   if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    showToast('New version available — reload to update')
+                    showToast('A new version is ready', { actionLabel: 'Reload', onAction: () => window.location.reload() })
                   }
                 })
               })
@@ -88,6 +140,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   )
+
+  useQueryCachePersistence(queryClient)
 
   return (
     <QueryClientProvider client={queryClient}>

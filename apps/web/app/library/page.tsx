@@ -1,5 +1,6 @@
 'use client'
-import Image from 'next/image'
+import { DownloadAllButton } from '@/components/ui/DownloadAllButton'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLibraryStore } from '@/stores/library.store'
@@ -40,24 +41,23 @@ function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Son
         background: isCurrent ? 'var(--panel-bg)' : 'transparent',
         transition: 'background .1s',
       }}
-      onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)' }}
-      onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.background = 'transparent' }}
+      className="hover-bg cv-row"
       onClick={() => playSong(song, queue, index)}
       onKeyDown={(e) => onEnterSpace(e, () => playSong(song, queue, index))}
       onContextMenu={(e) => onContextMenu(e, song)}
     >
-      <div style={{ width: 36, textAlign: 'right', color: isCurrent ? '#ff0000' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
+      <div style={{ width: 36, textAlign: 'right', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)', fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 400 }}>
         {isCurrent && isPlaying ? (
-          <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16" style={{ marginLeft: 'auto' }}>
+          <svg viewBox="0 0 24 24" fill="var(--accent)" width="16" height="16" style={{ marginLeft: 'auto' }}>
             <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
           </svg>
         ) : index + 1}
       </div>
       <div style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
-        {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
+        {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {truncate(song.title, 50)}
         </div>
         <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</div>
@@ -91,7 +91,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
           <>
             <button
               onClick={() => playSong(playlist.songs[0], playlist.songs, 0)}
-              style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
               Play all
@@ -271,7 +271,7 @@ function LibraryContent() {
               <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button
                   onClick={() => playSong(liked[0], liked, 0)}
-                  style={{ background: '#ff0000', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -286,6 +286,7 @@ function LibraryContent() {
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
                 </button>
+                <DownloadAllButton songs={liked} />
                 <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{liked.length} songs</span>
               </div>
               {liked.map((song, i) => (
@@ -360,13 +361,12 @@ function LibraryContent() {
                   onClick={() => setActivePlaylistId(pl.id)}
                   onKeyDown={(e) => onEnterSpace(e, () => setActivePlaylistId(pl.id))}
                   style={{ cursor: 'pointer', borderRadius: 6, overflow: 'hidden', background: 'var(--panel-bg)', transition: 'background .1s' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
+                  className="hover-bg"
                 >
                   <div style={{ aspectRatio: '1', background: 'linear-gradient(135deg,#1a6a3a,#2ecc71)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {pl.songs[0]?.image ? (
                       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-                        <Image src={pl.songs[0].image} alt={pl.name} fill style={{ objectFit: 'cover' }} unoptimized />
+                        <FadeImage src={pl.songs[0].image} alt={pl.name} fill style={{ objectFit: 'cover' }} unoptimized />
                       </div>
                     ) : (
                       <svg viewBox="0 0 24 24" fill="rgba(255,255,255,.5)" width="40" height="40"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
@@ -406,7 +406,7 @@ function LibraryContent() {
                       playSong(queueSongs[0], queueSongs, 0)
                     }}
                     style={{
-                      background: '#ff0000',
+                      background: 'var(--accent)',
                       color: '#fff',
                       border: 'none',
                       borderRadius: 20,
@@ -446,7 +446,7 @@ function LibraryContent() {
                     Shuffle
                   </button>
                   <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>
-                    {downloads.length} {downloads.length === 1 ? 'song' : 'songs'} • {formatBytes(storageEstimate.usage)} used
+                    {downloads.length} {downloads.length === 1 ? 'song' : 'songs'} • {formatBytes(storageEstimate.usage)} used{storageEstimate.quota > 0 ? ` of ${formatBytes(storageEstimate.quota)} (${Math.max(1, Math.round((storageEstimate.usage / storageEstimate.quota) * 100))}%)` : ''}
                   </span>
                 </div>
 
@@ -470,8 +470,7 @@ function LibraryContent() {
                     alignItems: 'center',
                     gap: 6,
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = '#ff4e45')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+                  className="hover-accent"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
                     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
@@ -517,8 +516,7 @@ function LibraryContent() {
                           justifyContent: 'center',
                           borderRadius: '50%',
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = '#ff4e45')}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-tertiary)')}
+                        className="hover-accent"
                       >
                         <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
                           <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>

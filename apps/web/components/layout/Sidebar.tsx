@@ -120,18 +120,7 @@ export function Sidebar() {
                 userSelect: 'none',
                 whiteSpace: 'nowrap',
               }}
-              onMouseEnter={e => {
-                if (!active) {
-                  e.currentTarget.style.background = 'var(--panel-bg)'
-                  e.currentTarget.style.color = 'var(--text-primary)'
-                }
-              }}
-              onMouseLeave={e => {
-                if (!active) {
-                  e.currentTarget.style.background = 'transparent'
-                  e.currentTarget.style.color = 'var(--text-secondary)'
-                }
-              }}
+              className={active ? undefined : 'hover-bg hover-text'}
             >
               <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{icon}</span>
               {!collapsed && <span>{label}</span>}
@@ -162,8 +151,7 @@ export function Sidebar() {
               color: 'var(--text-secondary)', fontSize: '0.8125rem',
               cursor: 'pointer', transition: 'background .12s',
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+            className="hover-bg"
           >
             <div style={{ width: 40, height: 40, borderRadius: 4, background: 'var(--panel-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <svg viewBox="0 0 24 24" fill="var(--text-secondary)" width="18" height="18"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
@@ -272,8 +260,7 @@ function SidebarPlaylist({
       href={href}
       onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 12px', margin: '0 12px', borderRadius: 4, textDecoration: 'none', transition: 'background .12s', flexShrink: 0 }}
-      onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+      className="hover-bg"
     >
       <div style={{ width: 40, height: 40, borderRadius: 4, background: gradient, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         {icon}

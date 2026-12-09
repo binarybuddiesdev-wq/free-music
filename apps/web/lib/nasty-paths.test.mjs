@@ -113,7 +113,8 @@ test('Comprehensive Nasty Paths & Hostile Boundary Test Suite', async (t) => {
         'x-forwarded-for': '203.0.113.195, 70.41.3.18, 150.172.238.178',
       }),
     }
-    assert.equal(getClientIp(mockReq1), '203.0.113.195')
+    // The client controls the left side; the trusted proxy appended the right-most hop
+    assert.equal(getClientIp(mockReq1), '150.172.238.178')
 
     // IPv6 localhost & fallback
     const mockReq2 = {

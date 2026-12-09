@@ -6,6 +6,7 @@ import { usePlayerStore } from '@/stores/player.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { saveOfflineSong, removeOfflineSong, isSongDownloaded } from '@/lib/offline-storage'
 import { showToast } from '@/components/ui/Toast'
+import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { fetchJson } from '@/lib/fetch-json'
 import { recommendationsUrl } from '@/lib/api-urls'
 import { buildRadioQueue } from '@/lib/radio'
@@ -60,10 +61,8 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
     buttons[next]?.focus()
   }
 
-  useEffect(() => {
-    const first = ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')
-    first?.focus()
-  }, [])
+  // Focus the first item on open and give focus back to the trigger on close
+  useDialogFocus(ref, true, { trap: () => false })
 
   const handleSaveToNew = () => {
     const name = newName.trim() || 'My playlist'
@@ -107,8 +106,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
             role="menuitem"
             onClick={() => { addToPlaylist(pl.id, song); onClose() }}
             style={menuItemStyle}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+            className="hover-bg"
           >
             <svg viewBox="0 0 24 24" fill="var(--text-secondary)" width="16" height="16"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.name}</span>
@@ -139,7 +137,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
             />
             <button
               onClick={handleSaveToNew}
-              style={{ background: '#ff0000', border: 'none', borderRadius: 4, padding: '6px 10px', color: '#fff', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
+              style={{ background: 'var(--accent)', border: 'none', borderRadius: 4, padding: '6px 10px', color: '#fff', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
             >
               OK
             </button>
@@ -149,8 +147,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
             role="menuitem"
             onClick={() => setCreatingNew(true)}
             style={menuItemStyle}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+            className="hover-bg"
           >
             <svg viewBox="0 0 24 24" fill="var(--text-secondary)" width="16" height="16"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             New playlist
@@ -258,8 +255,7 @@ function MenuItem({ icon, label, onClick, hasArrow }: { icon: React.ReactNode; l
       role="menuitem"
       onClick={onClick}
       style={menuItemStyle}
-      onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'none'}
+      className="hover-bg"
     >
       {icon}
       <span style={{ flex: 1, textAlign: 'left' }}>{label}</span>
@@ -284,7 +280,7 @@ const menuItemStyle: React.CSSProperties = {
 
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" fill={filled ? '#ff0000' : 'none'} stroke={filled ? '#ff0000' : 'var(--text-secondary)'} strokeWidth={2} width="16" height="16">
+    <svg viewBox="0 0 24 24" fill={filled ? 'var(--accent)' : 'none'} stroke={filled ? 'var(--accent)' : 'var(--text-secondary)'} strokeWidth={2} width="16" height="16">
       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
     </svg>
   )
@@ -293,7 +289,7 @@ function HeartIcon({ filled }: { filled: boolean }) {
 function DownloadIcon({ downloaded }: { downloaded: boolean }) {
   if (downloaded) {
     return (
-      <svg viewBox="0 0 24 24" fill="#ff0000" width="16" height="16">
+      <svg viewBox="0 0 24 24" fill="var(--accent)" width="16" height="16">
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
       </svg>
     )

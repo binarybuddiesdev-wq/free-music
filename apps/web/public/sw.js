@@ -1,7 +1,7 @@
 /* Free Music service worker — hand-written, no build step.
  * Bump CACHE_VERSION whenever the caching rules or SHELL_URLS change.
  * Audio is intentionally NOT cached here: offline songs live in IndexedDB (lib/offline-storage.ts). */
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const SHELL_CACHE = `fm-shell-${CACHE_VERSION}`
 const STATIC_CACHE = `fm-static-${CACHE_VERSION}`
 const IMAGE_CACHE = `fm-images-${CACHE_VERSION}`
@@ -53,6 +53,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(event, STATIC_CACHE))
     return
   }
+  // Self-hosted fonts never change under the same URL within a deploy
+  if (url.origin === self.location.origin && url.pathname.startsWith('/fonts/')) {
+    event.respondWith(cacheFirst(event, STATIC_CACHE))
+    return
+  }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(staleWhileRevalidate(event, STATIC_CACHE))
     return
@@ -97,7 +102,8 @@ async function handleRouteData(event, url) {
   const cache = await caches.open(ROUTE_DATA_CACHE)
   // Keyed by path only (the `_rsc` query value changes per request). Router prefetches may carry a PARTIAL
   // payload for dynamic routes, so they live under their own key and only ever answer other prefetches.
-  const key = event.request.headers.has('Next-Router-Prefetch') ? `${url.pathname}#prefetch` : url.pathname
+  const base = url.pathname + url.search.replace(/([?&])_rsc=[^&]*&?/, '$1').replace(/[?&]$/, '')
+  const key = event.request.headers.has('Next-Router-Prefetch') ? `${base}#prefetch` : base
   try {
     const response = await fetch(event.request)
     if (response.ok) {

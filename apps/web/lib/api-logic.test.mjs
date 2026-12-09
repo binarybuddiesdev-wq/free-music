@@ -77,3 +77,32 @@ test('API Logic, Rate Limiter & Security Gates', async (t) => {
     assert.equal(sanitizeSearchType(undefined), 'songs')
   })
 })
+
+import { clientIpFromHeaders } from './rate-limiter.ts'
+
+test('client IP: a spoofed left-most x-forwarded-for entry is ignored', () => {
+  const get = (h) => ({ 'x-forwarded-for': '6.6.6.6, 203.0.113.9' })[h] ?? null
+  assert.equal(clientIpFromHeaders(get, 1), '203.0.113.9')
+})
+
+test('client IP: trusted proxy count moves the trust boundary left', () => {
+  const get = (h) => ({ 'x-forwarded-for': '6.6.6.6, 203.0.113.9, 10.0.0.1' })[h] ?? null
+  assert.equal(clientIpFromHeaders(get, 2), '203.0.113.9')
+  assert.equal(clientIpFromHeaders(get, 99), '6.6.6.6')
+})
+
+test('client IP: platform headers win, and there is a safe fallback', () => {
+  assert.equal(clientIpFromHeaders((h) => (h === 'x-vercel-forwarded-for' ? '198.51.100.7' : h === 'x-forwarded-for' ? '1.1.1.1' : null)), '198.51.100.7')
+  assert.equal(clientIpFromHeaders((h) => (h === 'cf-connecting-ip' ? '198.51.100.8' : null)), '198.51.100.8')
+  assert.equal(clientIpFromHeaders(() => null), '127.0.0.1')
+})
+
+test('rate limit: the window slides, expired hits stop counting', () => {
+  const key = `slide-${Date.now()}`
+  const t0 = Date.now()
+  assert.equal(checkRateLimit(key, 2, 50).success, true)
+  assert.equal(checkRateLimit(key, 2, 50).success, true)
+  assert.equal(checkRateLimit(key, 2, 50).success, false)
+  while (Date.now() - t0 < 60) { /* wait out the 50 ms window */ }
+  assert.equal(checkRateLimit(key, 2, 50).success, true)
+})

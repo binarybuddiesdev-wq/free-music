@@ -1,22 +1,27 @@
 'use client'
-import Image from 'next/image'
-import { useState, useEffect } from 'react'
+import { FadeImage } from '@/components/ui/FadeImage'
+import { useState, useEffect, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import { useUIStore } from '@/stores/ui.store'
 import { useQuery } from '@tanstack/react-query'
 import { usePlayerStore } from '@/stores/player.store'
 import { useQueueStore } from '@/stores/queue.store'
 import { useSettingsStore } from '@/stores/settings.store'
 import { formatDuration, onEnterSpace, sizedImage } from '@/lib/utils'
-import { LyricsPanel } from '@/components/player/LyricsPanel'
-import { VideoPlayer } from '@/components/player/VideoPlayer'
-import { VisualizerCanvas } from '@/components/player/VisualizerCanvas'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { showToast } from '@/components/ui/Toast'
 import { recommendationsUrl, searchUrl } from '@/lib/api-urls'
 import { fetchJson } from '@/lib/fetch-json'
 import { buildRadioQueue } from '@/lib/radio'
 import { videoIdQuery } from '@/lib/detail-queries'
+import { classifySwipe } from '@/lib/swipe'
+import { setExpandedAnimated, supportsViewTransition } from '@/components/player/expand'
 import type { Song } from '@/types/music'
+
+// Heavy, rarely-needed parts load on demand: lyrics tab, the YouTube iframe and the canvas visualizer
+const LyricsPanel = dynamic(() => import('@/components/player/LyricsPanel').then((m) => m.LyricsPanel), { ssr: false })
+const VideoPlayer = dynamic(() => import('@/components/player/VideoPlayer').then((m) => m.VideoPlayer), { ssr: false })
+const VisualizerCanvas = dynamic(() => import('@/components/player/VisualizerCanvas').then((m) => m.VisualizerCanvas), { ssr: false })
 
 type Tab = 'UP NEXT' | 'LYRICS' | 'RELATED'
 const TABS: Tab[] = ['UP NEXT', 'LYRICS', 'RELATED']
@@ -36,6 +41,24 @@ export function ExpandedPlayer() {
   const [tab, setTab] = useState<Tab>('UP NEXT')
   const [videoStartAt, setVideoStartAt] = useState(0)
 
+  // Closing: without View Transitions the panel stays mounted for its slide-out animation
+  const [closing, setClosing] = useState(false)
+  const wasExpandedRef = useRef(isExpanded)
+  const grabRef = useRef<{ y: number; t: number } | null>(null)
+  useEffect(() => {
+    if (isExpanded) {
+      wasExpandedRef.current = true
+      setClosing(false)
+      return
+    }
+    if (!wasExpandedRef.current) return
+    wasExpandedRef.current = false
+    if (supportsViewTransition()) return
+    setClosing(true)
+    const timer = setTimeout(() => setClosing(false), 220)
+    return () => clearTimeout(timer)
+  }, [isExpanded])
+
   const { data: videoData } = useQuery(videoIdQuery(currentSong))
   const videoId = videoData?.videoId
 
@@ -54,11 +77,14 @@ export function ExpandedPlayer() {
     }
   }
 
-  if (!isExpanded || !currentSong) return null
+  if (!(isExpanded || closing) || !currentSong) return null
 
   return (
     <div
-      className={`fade-in ${sidebarCollapsed ? 'expanded-player ep-collapsed' : 'expanded-player'}`}
+      className={`${closing ? 'ep-exit' : 'ep-enter'} ${sidebarCollapsed ? 'expanded-player ep-collapsed' : 'expanded-player'}`}
+      role="dialog"
+      aria-modal="false"
+      aria-label="Now playing"
       style={{
         position: 'fixed',
         top: 56,
@@ -99,8 +125,25 @@ export function ExpandedPlayer() {
               }}
             />
             <div style={{ position: 'absolute', inset: 0, background: 'var(--media-scrim)', pointerEvents: 'none' }} />
+            {/* Glow in the artwork's colour */}
+            <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--tint) 40%, transparent), transparent 70%)', pointerEvents: 'none', transition: 'background .6s' }} />
           </>
         )}
+
+        {/* Mobile grab handle: swipe down to close (touch-action none lets the gesture through) */}
+        <div
+          className="ep-grabber"
+          aria-hidden
+          onPointerDown={(e) => { grabRef.current = { y: e.clientY, t: e.timeStamp } }}
+          onPointerCancel={() => { grabRef.current = null }}
+          onPointerUp={(e) => {
+            const start = grabRef.current
+            grabRef.current = null
+            if (start && classifySwipe({ dx: 0, dy: e.clientY - start.y, dt: e.timeStamp - start.t }) === 'down') setExpandedAnimated(false)
+          }}
+        >
+          <span />
+        </div>
 
         {/* Album art / video surface */}
         <div className="ep-inner" style={{
@@ -187,9 +230,10 @@ export function ExpandedPlayer() {
               boxShadow: '0 28px 80px rgba(0,0,0,.9)',
               position: 'relative',
               flexShrink: 0,
+              viewTransitionName: 'player-art',
             }}>
               {currentSong.image && (
-                <Image
+                <FadeImage
                   src={currentSong.image}
                   alt={currentSong.title}
                   fill
@@ -288,8 +332,7 @@ export function ExpandedPlayer() {
               height: '100%',
               borderBottom: '2px solid transparent',
             }}
-            onMouseEnter={e => e.currentTarget.style.color = 'var(--text-primary)'}
-            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+            className="hover-text"
             title="Open queue"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
@@ -359,8 +402,7 @@ function UpNextPanel() {
               cursor: 'pointer',
               transition: 'background .15s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--border)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--panel-bg)')}
+            className="hover-bg-border"
             title="Start an endless radio station seeded from this track"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13">
@@ -394,20 +436,19 @@ function UpNextPanel() {
                   cursor: 'pointer',
                   transition: 'background .12s',
                 }}
-                onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.background = 'var(--panel-bg)' }}
-                onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.background = isCurrent ? 'var(--panel-bg)' : 'transparent' }}
+                className="hover-bg"
               >
                 {/* Thumbnail or speaker icon for current */}
                 <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', flexShrink: 0, position: 'relative', background: 'var(--panel-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {isCurrent ? (
                     <svg viewBox="0 0 24 24" fill="var(--text-primary)" width="20" height="20"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
                   ) : (
-                    song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />
+                    song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />
                   )}
                 </div>
                 {/* Title + artist */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '0.8125rem', color: isCurrent ? '#ff0000' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.8125rem', color: isCurrent ? 'var(--accent)' : 'var(--text-primary)', fontWeight: isCurrent ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {song.title}
                   </div>
                   <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
@@ -461,7 +502,7 @@ function RelatedPanel() {
           <button
             onClick={() => playSong(relatedSongs[0], relatedSongs, 0)}
             style={{
-              background: '#ff0000',
+              background: 'var(--accent)',
               border: 0,
               borderRadius: 20,
               padding: '6px 14px',
@@ -515,11 +556,10 @@ function RelatedPanel() {
                 cursor: 'pointer',
                 transition: 'background .12s',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--panel-bg)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+              className="hover-bg"
             >
               <div style={{ width: 40, height: 40, borderRadius: 3, overflow: 'hidden', flexShrink: 0, position: 'relative', background: 'var(--panel-bg)' }}>
-                {song.image && <Image src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
+                {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '0.8125rem', color: 'var(--text-primary)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -533,8 +573,7 @@ function RelatedPanel() {
                 onClick={(e) => { e.stopPropagation(); addToQueue(song) }}
                 title="Add to queue"
                 style={{ background: 'transparent', border: 0, color: 'var(--text-secondary)', padding: 6, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+                className="hover-text"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               </button>

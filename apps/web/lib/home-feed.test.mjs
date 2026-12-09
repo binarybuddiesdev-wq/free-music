@@ -39,3 +39,15 @@ test('throws on HTTP errors so React Query can retry', async () => {
   const impl = async () => ({ ok: false, status: 429, json: async () => ({}) })
   await assert.rejects(() => fetchSectionSongs('trending', 'telugu', 2, impl), /429/)
 })
+
+test('passes the abort signal to every request so a cancelled query stops fetching', async () => {
+  const signals = []
+  const impl = async (url, init) => {
+    signals.push(init?.signal)
+    return { ok: true, status: 200, json: async () => ({ songs: [] }) }
+  }
+  const controller = new AbortController()
+  await fetchSectionSongs('trending', 'assamese', 4, impl, controller.signal)
+  assert.equal(signals.length, 2, 'deep empty page falls back to page 1')
+  assert.ok(signals.every((s) => s === controller.signal))
+})

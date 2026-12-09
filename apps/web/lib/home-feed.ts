@@ -5,10 +5,11 @@ export async function fetchSectionSongs(
   sectionId: string,
   language: string,
   page: number,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal
 ): Promise<{ songs: Song[] }> {
   const load = async (p: number) => {
-    const res = await fetchImpl(`/api/search?section=${encodeURIComponent(sectionId)}&lang=${encodeURIComponent(language)}&page=${p}`)
+    const res = await fetchImpl(`/api/search?section=${encodeURIComponent(sectionId)}&lang=${encodeURIComponent(language)}&page=${p}`, { signal })
     if (!res.ok) throw new Error(`Section ${sectionId} failed: HTTP ${res.status}`)
     const json = (await res.json()) as { songs?: Song[] }
     return { songs: Array.isArray(json.songs) ? json.songs : [] }

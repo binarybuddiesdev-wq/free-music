@@ -11,8 +11,8 @@ const isDev = process.env.NODE_ENV !== 'production'
 const ContentSecurityPolicy = `
   default-src 'self';
   script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.youtube.com https://s.ytimg.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com data:;
+  style-src 'self' 'unsafe-inline';
+  font-src 'self' data:;
   img-src 'self' data: blob: https://c.saavncdn.com https://*.saavncdn.com https://i.ytimg.com https://images.unsplash.com;
   media-src 'self' data: blob: https://*.saavncdn.com https://*.googlevideo.com https://*.youtube.com;
   connect-src 'self' https://lrclib.net https://suggestqueries.google.com https://www.youtube.com https://*.saavncdn.com;

@@ -38,8 +38,7 @@ export function MoodChips({ active: controlledActive, onSelect }: MoodChipsProps
               color: isActive ? 'var(--bg-base)' : 'var(--text-primary)',
               transition: 'background .15s, color .15s',
             }}
-            onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'var(--border)' }}
-            onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'var(--panel-bg)' }}
+            className="hover-bg-border"
           >
             {chip}
           </button>

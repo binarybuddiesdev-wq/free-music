@@ -111,7 +111,7 @@ function SliderRow({ value, min, max, step, onChange, unit = '' }: { value: numb
         step={step}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        style={{ flex: 1, accentColor: '#ff0000', cursor: 'pointer' }}
+        style={{ flex: 1, accentColor: 'var(--accent)', cursor: 'pointer' }}
       />
       <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', minWidth: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{value}{unit}</span>
     </div>
@@ -124,7 +124,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
       onClick={() => onChange(!checked)}
       style={{
         width: 44, height: 24, borderRadius: 12, border: 'none',
-        background: checked ? '#ff0000' : 'rgba(128,128,128,.3)',
+        background: checked ? 'var(--accent)' : 'rgba(128,128,128,.3)',
         cursor: 'pointer', position: 'relative', transition: 'background .15s',
       }}
       aria-pressed={checked}
@@ -174,8 +174,8 @@ function SleepTimerSelector() {
             onClick={() => setSleepTimer(min)}
             style={{
               padding: '6px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
-              background: sleepTimer === min ? '#ff0000' : 'var(--panel-bg)',
-              border: '1px solid', borderColor: sleepTimer === min ? '#ff0000' : 'var(--border)',
+              background: sleepTimer === min ? 'var(--accent)' : 'var(--panel-bg)',
+              border: '1px solid', borderColor: sleepTimer === min ? 'var(--accent)' : 'var(--border)',
               color: sleepTimer === min ? '#fff' : 'var(--text-primary)', transition: 'all .15s',
             }}
           >
@@ -225,8 +225,8 @@ function EQPresetSelector() {
           style={{
             padding: '6px 12px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 600, cursor: eqEnabled ? 'pointer' : 'not-allowed',
             opacity: eqEnabled ? 1 : 0.5,
-            background: eqPreset === p.value ? '#ff0000' : 'var(--panel-bg)',
-            border: '1px solid', borderColor: eqPreset === p.value ? '#ff0000' : 'var(--border)',
+            background: eqPreset === p.value ? 'var(--accent)' : 'var(--panel-bg)',
+            border: '1px solid', borderColor: eqPreset === p.value ? 'var(--accent)' : 'var(--border)',
             color: eqPreset === p.value ? '#fff' : 'var(--text-primary)', transition: 'all .15s',
           }}
         >
@@ -270,12 +270,12 @@ function EqualizerBands() {
             disabled={!eqEnabled || eqPreset !== 'custom'}
             style={{
               writingMode: 'vertical-rl' as React.CSSProperties['writingMode'], WebkitAppearance: 'slider-vertical', width: 20, height: 140,
-              accentColor: '#ff0000', cursor: eqEnabled && eqPreset === 'custom' ? 'pointer' : 'not-allowed',
+              accentColor: 'var(--accent)', cursor: eqEnabled && eqPreset === 'custom' ? 'pointer' : 'not-allowed',
               opacity: eqEnabled && eqPreset === 'custom' ? 1 : 0.4,
             }}
           />
           <span style={{ fontSize: '0.625rem', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{freq >= 1000 ? `${freq / 1000}k` : freq}Hz</span>
-          <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: (localBands[i] ?? 0) > 0 ? '#ff0000' : (localBands[i] ?? 0) < 0 ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
+          <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: (localBands[i] ?? 0) > 0 ? 'var(--accent)' : (localBands[i] ?? 0) < 0 ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
             {(localBands[i] ?? 0) > 0 ? '+' : ''}{localBands[i] ?? 0}dB
           </span>
         </div>
@@ -345,8 +345,7 @@ function DataActions() {
       <button
         onClick={exportData}
         style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+        className="hover-bg"
       >
         <span>Export library (playlists, history, liked songs)</span>
         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
@@ -358,8 +357,7 @@ function DataActions() {
         onClick={() => fileInputRef.current?.click()}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
         style={{ textAlign: 'left', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-primary)', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--panel-bg)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+        className="hover-bg"
       >
         <span>Import library from backup file</span>
         <input
@@ -369,7 +367,7 @@ function DataActions() {
           onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])}
           style={{ display: 'none' }}
         />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#ff0000', fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent)', fontWeight: 600 }}>
           <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5z"/></svg>
           <span>Choose file</span>
         </div>
@@ -377,9 +375,8 @@ function DataActions() {
 
       <button
         onClick={clearData}
-        style={{ textAlign: 'left', background: 'transparent', border: '1px solid rgba(255,0,0,.3)', color: '#ff0000', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
-        onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,0,0,.08)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+        style={{ textAlign: 'left', background: 'transparent', border: '1px solid rgba(255,0,0,.3)', color: 'var(--accent)', borderRadius: 8, padding: '12px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'background .15s' }}
+        className="hover-bg-danger"
       >
         <span>Clear all library data</span>
         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
@@ -410,6 +407,10 @@ function SettingsContent() {
   const setCrossfade = useSettingsStore((s) => s.setCrossfade)
   const gapless = useSettingsStore((s) => s.gapless)
   const setGapless = useSettingsStore((s) => s.setGapless)
+  const normalizeVolume = useSettingsStore((s) => s.normalizeVolume)
+  const setNormalizeVolume = useSettingsStore((s) => s.setNormalizeVolume)
+  const dynamicColor = useSettingsStore((s) => s.dynamicColor)
+  const setDynamicColor = useSettingsStore((s) => s.setDynamicColor)
 
   return (
     <div style={{ maxWidth: 720, margin: '0 auto' }}>
@@ -421,6 +422,9 @@ function SettingsContent() {
         </SettingRow>
         <SettingRow label="Font size" description="Adjust UI text scale">
           <FontSizeSelector />
+        </SettingRow>
+        <SettingRow label="Match artwork colors" description="Tint the progress bar and expanded player with the colors of the current cover">
+          <Toggle checked={dynamicColor} onChange={setDynamicColor} />
         </SettingRow>
         <SettingRow label="Audio wave" description="Show the live wave bars under the song info in the expanded player">
           <Toggle checked={showVisualizer} onChange={setShowVisualizer} />
@@ -444,10 +448,13 @@ function SettingsContent() {
             unit="s"
           />
         </SettingRow>
-        <SettingRow label="Gapless playback" description="Preload next track for zero buffer pause between songs">
+        <SettingRow label="Gapless playback" description="Buffer the next track in advance so songs start instantly with no pause">
           <Toggle checked={gapless} onChange={setGapless} />
         </SettingRow>
-        <SettingRow label="Sleep timer" description="Automatically pause music playback after a set time">
+        <SettingRow label="Normalize volume" description="Even out loud and quiet songs so you rarely reach for the volume">
+          <Toggle checked={normalizeVolume} onChange={setNormalizeVolume} />
+        </SettingRow>
+        <SettingRow label="Sleep timer" description="Fades out and pauses music playback after a set time">
           <SleepTimerSelector />
         </SettingRow>
       </Section>

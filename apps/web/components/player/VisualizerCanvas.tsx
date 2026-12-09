@@ -35,8 +35,10 @@ export function VisualizerCanvas({ isPlaying, barCount = 32, height = 48 }: Visu
 
     // One gradient for the whole canvas instead of one per bar per frame
     const gradient = ctx.createLinearGradient(0, 0, 0, h)
-    gradient.addColorStop(0, '#ff4e45')
-    gradient.addColorStop(1, '#ff0000')
+    // Canvas can't resolve var(): read the theme accent once per effect run
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff0000'
+    gradient.addColorStop(0, accent)
+    gradient.addColorStop(1, accent)
 
     const targetFor = (i: number, time: number): number => {
       if (!isPlaying) return IDLE_BAR_HEIGHT

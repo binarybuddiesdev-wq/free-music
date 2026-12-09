@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -201,8 +201,7 @@ export function Header() {
             border: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center',
             justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+          className="hover-bg"
           title="Menu"
           aria-label="Toggle navigation menu"
         >
@@ -227,22 +226,18 @@ export function Header() {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, maxWidth: 640, margin: '0 auto' }}>
         {/* Back / forward */}
         <button
-          className="hd-navbtn"
+          className="hd-navbtn hover-bg"
           onClick={() => router.back()}
           aria-label="Go back"
           style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 0, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
         >
           <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg>
         </button>
         <button
-          className="hd-navbtn"
+          className="hd-navbtn hover-bg"
           onClick={() => router.forward()}
           aria-label="Go forward"
           style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 0, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'var(--panel-bg)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
         >
           <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" /></svg>
         </button>
@@ -278,8 +273,7 @@ export function Header() {
                 background: 'var(--panel-bg)', color: 'var(--text-primary)',
                 fontSize: '0.875rem', fontFamily: 'Roboto, sans-serif', outline: 'none',
               }}
-              onFocusCapture={e => { e.target.style.borderColor = '#ff0000'; e.target.style.background = 'var(--bg-elevated)' }}
-              onBlurCapture={e => { e.target.style.borderColor = 'var(--border)'; e.target.style.background = 'var(--panel-bg)' }}
+              className="search-input"
             />
           </form>
 
@@ -358,7 +352,7 @@ export function Header() {
                       onMouseEnter={() => setActiveIndex(i)}
                     >
                       <div style={{ width: 36, height: 36, borderRadius: 4, overflow: 'hidden', flexShrink: 0, position: 'relative', background: 'var(--panel-bg)' }}>
-                        {song.image && <Image src={song.image} alt={song.title} fill sizes="36px" style={{ objectFit: 'cover' }} unoptimized />}
+                        {song.image && <FadeImage src={song.image} alt={song.title} fill sizes="36px" style={{ objectFit: 'cover' }} unoptimized />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -396,8 +390,7 @@ export function Header() {
                         padding: '2px 6px',
                         borderRadius: 4,
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = '#ff4e45')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+                      className="hover-accent"
                     >
                       Clear all
                     </button>
@@ -417,8 +410,7 @@ export function Header() {
                         fontSize: '0.8125rem',
                         transition: 'background .1s',
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--panel-bg)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                      className="hover-bg"
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
                         <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="16" height="16" style={{ flexShrink: 0 }}>
@@ -447,8 +439,7 @@ export function Header() {
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-tertiary)')}
+                        className="hover-text"
                       >
                         <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
                           <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
@@ -483,8 +474,7 @@ export function Header() {
               cursor: 'pointer',
               transition: 'all .15s ease',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-elevated)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = deferredPrompt ? 'var(--panel-bg)' : 'transparent')}
+            className="hover-bg-elevated"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15">
               <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />

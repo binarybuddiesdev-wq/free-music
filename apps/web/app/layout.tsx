@@ -9,6 +9,7 @@ import { MiniPlayer } from '@/components/player/MiniPlayer'
 import { ExpandedPlayer } from '@/components/player/ExpandedPlayer'
 import { AudioManager } from '@/components/AudioManager'
 import { ToastContainer } from '@/components/ui/Toast'
+import { ArtworkTint } from '@/components/player/ArtworkTint'
 
 export const viewport: Viewport = {
   themeColor: [
@@ -76,15 +77,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             `,
           }}
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Fonts load at runtime to avoid a build-time network dependency. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        {/* Self-hosted Roboto (Telugu loads on demand through unicode-range in globals.css) */}
+        <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <Providers>
           <AudioManager />
+          <ArtworkTint />
           {/* Full-width fixed header (YTM style) */}
           <Suspense>
             <Header />

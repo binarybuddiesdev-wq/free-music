@@ -1,7 +1,6 @@
 'use client'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
 import { onEnterSpace } from '@/lib/utils'
 import type { Artist } from '@/types/music'
 
@@ -11,7 +10,6 @@ interface ArtistCardProps {
 
 export function ArtistCard({ artist }: ArtistCardProps) {
   const router = useRouter()
-  const [hovered, setHovered] = useState(false)
 
   const handleClick = () => {
     router.push(`/artist/${encodeURIComponent(artist.id || artist.name)}`)
@@ -28,12 +26,11 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   return (
     <div
+      className="hover-group hover-bg"
       role="button"
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={(e) => onEnterSpace(e, handleClick)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         width: 170,
         display: 'flex',
@@ -45,7 +42,6 @@ export function ArtistCard({ artist }: ArtistCardProps) {
         padding: 8,
         borderRadius: 8,
         transition: 'background .15s ease',
-        background: hovered ? 'var(--panel-bg)' : 'transparent',
       }}
       title={`Explore artist: ${artist.name}`}
     >
@@ -62,7 +58,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
         }}
       >
         {artist.image ? (
-          <Image
+          <FadeImage
             src={artist.image}
             alt={artist.name}
             fill

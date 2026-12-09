@@ -1,5 +1,5 @@
 'use client'
-import Image from 'next/image'
+import { FadeImage } from '@/components/ui/FadeImage'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -17,7 +17,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const playSong = usePlayerStore((s) => s.playSong)
-  const [hovered, setHovered] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const handleCardClick = () => {
@@ -53,12 +52,11 @@ export function AlbumCard({ album }: AlbumCardProps) {
 
   return (
     <div
+      className="hover-group hover-bg"
       role="button"
       tabIndex={0}
       onClick={handleCardClick}
       onKeyDown={(e) => onEnterSpace(e, handleCardClick)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
         width: 170,
         display: 'flex',
@@ -68,7 +66,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
         padding: 8,
         borderRadius: 8,
         transition: 'background .15s ease',
-        background: hovered ? 'var(--panel-bg)' : 'transparent',
       }}
       title={`Open album: ${album.title}`}
     >
@@ -85,7 +82,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
         }}
       >
         {album.image ? (
-          <Image
+          <FadeImage
             src={album.image}
             alt={album.title}
             fill
@@ -101,6 +98,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
 
         {/* Hover / Loading Play Overlay */}
         <div
+          className={loading ? "hover-fade is-on" : "hover-fade"}
           style={{
             position: 'absolute',
             inset: 0,
@@ -108,8 +106,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: hovered || loading ? 1 : 0,
-            transition: 'opacity .18s ease',
           }}
         >
           <button
@@ -119,7 +115,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
               width: 44,
               height: 44,
               borderRadius: '50%',
-              background: '#ff0000',
+              background: 'var(--accent)',
               color: '#fff',
               border: 'none',
               cursor: 'pointer',
