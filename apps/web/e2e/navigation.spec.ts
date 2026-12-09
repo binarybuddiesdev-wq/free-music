@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { pinInterface } from './helpers'
 
 test.describe('Navigation & Shell Flow', () => {
+  test.beforeEach(async ({ page }) => { await pinInterface(page, 'legacy') })
+
   test('loads homepage with shell, navigation, and greeting', async ({ page }) => {
     await page.goto('/')
 
@@ -8,7 +11,7 @@ test.describe('Navigation & Shell Flow', () => {
     await expect(page).toHaveTitle(/YouTube Music|Free Music/i)
 
     // Verify search input is present
-    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]')
+    const searchInput = page.locator('.app-header input[type="search"]')
     await expect(searchInput).toBeVisible()
 
     // Verify sidebar navigation links

@@ -10,6 +10,7 @@ import { ForYouSection } from '@/components/home/ForYouSection'
 import { SongCard } from '@/components/home/SongCard'
 import { useLibraryStore } from '@/stores/library.store'
 import { MoodChips } from '@/components/home/MoodChips'
+import { AriaHome } from '@/components/aria/AriaHome'
 import { MarqueeHome } from '@/components/marquee/MarqueeHome'
 import { useSettingsStore } from '@/stores/settings.store'
 import type { Song } from '@/types/music'
@@ -114,5 +115,6 @@ function ClassicHome() {
 
 export default function HomePage() {
   const uiMode = useSettingsStore((s) => s.uiMode)
+  if (uiMode === 'aria') return <AriaHome />
   return uiMode === 'marquee' ? <MarqueeHome /> : <ClassicHome />
 }

@@ -373,3 +373,43 @@ button:not(:disabled):active, [role='button']:active, [role='menuitem']:active, 
 .segmented-item { background: transparent; border: 0; color: var(--text-secondary); font-size: .8125rem; font-weight: 500; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
 .segmented-item:hover { color: var(--text-primary); }
 .segmented-item.is-active { background: var(--text-primary); color: var(--bg-base); font-weight: 600; }
+
+/* ── Tooltips (TooltipLayer) ── */
+.app-tip {
+  position: fixed;
+  z-index: 100;
+  max-width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--tip-bg, rgba(28, 28, 30, .94));
+  color: var(--tip-fg, #f5f5f7);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28), 0 0 0 1px rgba(255, 255, 255, .06);
+  opacity: 0;
+  transform: translateY(3px) scale(.97);
+  transform-origin: center bottom;
+  transition: opacity .12s ease, transform .14s var(--ease-out);
+}
+.app-tip[data-side="bottom"] { transform-origin: center top; transform: translateY(-3px) scale(.97); }
+.app-tip[data-ready="true"] { opacity: 1; transform: none; }
+.app-tip kbd { font: inherit; font-size: .6875rem; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .16); color: inherit; }
+html[data-theme="light"] .app-tip { --tip-bg: rgba(29, 29, 31, .94); }
+
+/* ── Page transitions (app/template.tsx) ── */
+.page-enter { animation: page-in .32s var(--ease-out) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+  .app-tip { transition: none; }
+}
+
+/* Queue: button that grows the mounted window */
+.queue-more { width: 100%; margin: 6px 0; padding: 10px; border: 0; border-radius: 10px; background: var(--panel-bg); color: var(--text-secondary); font-size: .8125rem; cursor: pointer; transition: background-color .15s, color .15s; }
+.queue-more:hover { background: var(--border); color: var(--text-primary); }

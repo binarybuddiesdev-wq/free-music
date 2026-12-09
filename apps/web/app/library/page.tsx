@@ -1,11 +1,12 @@
 'use client'
 import { DownloadAllButton } from '@/components/ui/DownloadAllButton'
 import { FadeImage } from '@/components/ui/FadeImage'
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLibraryStore } from '@/stores/library.store'
 import { usePlayerStore } from '@/stores/player.store'
 import { ContextMenu } from '@/components/ui/ContextMenu'
+import { VirtualList } from '@/components/ui/VirtualList'
 import { formatDuration, truncate, onEnterSpace, fisherYates, sizedImage } from '@/lib/utils'
 import {
   getAllOfflineSongs,
@@ -19,13 +20,16 @@ import {
 import { showToast } from '@/components/ui/Toast'
 import type { Song, Playlist } from '@/types/music'
 
+/** Every song row is exactly this tall: the lists are windowed (VirtualList), so a long library costs the same as a short one. */
+const ROW_HEIGHT = 56
+
 type Tab = 'liked' | 'history' | 'playlists' | 'downloads'
 
 function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Song[]; index: number; onContextMenu: (e: React.MouseEvent, song: Song) => void }) {
   const playSong = usePlayerStore((s) => s.playSong)
-  const currentSong = usePlayerStore((s) => s.currentSong)
-  const isPlaying = usePlayerStore((s) => s.isPlaying)
-  const isCurrent = currentSong?.id === song.id
+  // Booleans, not the song itself: a track change re-renders only the two rows whose answer flips
+  const isCurrent = usePlayerStore((s) => s.currentSong?.id === song.id)
+  const isPlaying = usePlayerStore((s) => s.currentSong?.id === song.id && s.isPlaying)
 
   return (
     <div
@@ -35,7 +39,9 @@ function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Son
         display: 'flex',
         alignItems: 'center',
         gap: 12,
+        height: ROW_HEIGHT,
         padding: '8px 12px',
+        boxSizing: 'border-box',
         borderRadius: 6,
         cursor: 'pointer',
         background: isCurrent ? 'var(--panel-bg)' : 'transparent',
@@ -122,24 +128,30 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
           <div>No songs yet. Right-click any song to add it here.</div>
         </div>
       ) : (
-        playlist.songs.map((song, i) => (
-          <div key={`${song.id}-${i}`} style={{ position: 'relative' }}>
-            <SongRow
-              song={song}
-              queue={playlist.songs}
-              index={i}
-              onContextMenu={(e, s) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, song: s }) }}
-            />
-            <button
-              onClick={() => removeFromPlaylist(playlist.id, song.id)}
-              title="Remove from playlist"
-              style={{ position: 'absolute', right: 48, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', padding: 4, opacity: 0.6, transition: 'opacity .1s' }}
-              className="remove-btn"
-            >
-              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-            </button>
-          </div>
-        ))
+        <VirtualList
+          items={playlist.songs}
+          itemHeight={ROW_HEIGHT}
+          getKey={(song, i) => `${song.id}-${i}`}
+          renderItem={(song, i) => (
+            <div style={{ position: 'relative' }}>
+              <SongRow
+                song={song}
+                queue={playlist.songs}
+                index={i}
+                onContextMenu={(e, s) => { e.preventDefault(); setCtx({ x: e.clientX, y: e.clientY, song: s }) }}
+              />
+              <button
+                onClick={() => removeFromPlaylist(playlist.id, song.id)}
+                title="Remove from playlist"
+                aria-label={`Remove ${song.title} from playlist`}
+                style={{ position: 'absolute', right: 48, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', padding: 4, opacity: 0.6, transition: 'opacity .1s' }}
+                className="remove-btn"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            </div>
+          )}
+        />
       )}
 
       {ctx && (
@@ -189,8 +201,10 @@ function LibraryContent() {
     }
   }, [tab, history])
 
-  const liked = Object.values(likedSongs)
+  const liked = useMemo(() => Object.values(likedSongs), [likedSongs])
   const [downloads, setDownloads] = useState<OfflineSongRecord[]>([])
+  // Built once per list, not once per row
+  const downloadSongs = useMemo(() => downloads.map(recordToSong), [downloads])
   const [storageEstimate, setStorageEstimate] = useState<{ usage: number; quota: number; count: number }>({ usage: 0, quota: 0, count: 0 })
 
   const refreshDownloads = async () => {
@@ -289,9 +303,12 @@ function LibraryContent() {
                 <DownloadAllButton songs={liked} />
                 <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{liked.length} songs</span>
               </div>
-              {liked.map((song, i) => (
-                <SongRow key={song.id} song={song} queue={liked} index={i} onContextMenu={handleContextMenu} />
-              ))}
+              <VirtualList
+                items={liked}
+                itemHeight={ROW_HEIGHT}
+                getKey={(song) => song.id}
+                renderItem={(song, i) => <SongRow song={song} queue={liked} index={i} onContextMenu={handleContextMenu} />}
+              />
             </>
           )}
         </>
@@ -319,9 +336,12 @@ function LibraryContent() {
                   Play recent
                 </button>
               </div>
-              {displayHistory.map((song, i) => (
-                <SongRow key={song.id} song={song} queue={displayHistory} index={i} onContextMenu={handleContextMenu} />
-              ))}
+              <VirtualList
+                items={displayHistory}
+                itemHeight={ROW_HEIGHT}
+                getKey={(song) => song.id}
+                renderItem={(song, i) => <SongRow song={song} queue={displayHistory} index={i} onContextMenu={handleContextMenu} />}
+              />
             </>
           )}
         </>
@@ -479,16 +499,18 @@ function LibraryContent() {
                 </button>
               </div>
 
-              {downloads.map((item, i) => {
-                const song = recordToSong(item)
-                const queueSongs = downloads.map(recordToSong)
-
+              <VirtualList
+                items={downloads}
+                itemHeight={ROW_HEIGHT}
+                getKey={(item) => item.id}
+                renderItem={(item, i) => {
+                const song = downloadSongs[i]
                 return (
-                  <div key={item.id} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <SongRow
                         song={song}
-                        queue={queueSongs}
+                        queue={downloadSongs}
                         index={i}
                         onContextMenu={handleContextMenu}
                       />
@@ -505,6 +527,7 @@ function LibraryContent() {
                           showToast(`Removed "${item.title}" from downloads`)
                         }}
                         title="Remove from downloads"
+                        aria-label={`Remove ${item.title} from downloads`}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -525,7 +548,8 @@ function LibraryContent() {
                     </div>
                   </div>
                 )
-              })}
+                }}
+              />
             </>
           )}
         </>

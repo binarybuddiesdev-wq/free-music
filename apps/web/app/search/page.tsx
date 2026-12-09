@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Suspense } from 'react'
 import { useSettingsStore } from '@/stores/settings.store'
 import { SongCard } from '@/components/home/SongCard'
+import { AriaSongRow } from '@/components/aria/AriaSongRow'
 import { AlbumCard } from '@/components/search/AlbumCard'
 import { ArtistCard } from '@/components/search/ArtistCard'
 import { PlaylistCard } from '@/components/search/PlaylistCard'
@@ -20,6 +21,7 @@ type SearchTab = typeof TABS[number]
 const MAX_REDUNDANT_PAGES = 3
 
 function SearchResults() {
+  const uiMode = useSettingsStore((s) => s.uiMode)
   const router = useRouter()
   const searchParams = useSearchParams()
   const q = searchParams.get('q') ?? ''
@@ -117,7 +119,7 @@ function SearchResults() {
         })}
       </div>
 
-      <h1 style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginBottom: 20, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <h1 className="search-heading" style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginBottom: 20, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.6 }}>
         {isLoading ? 'Searching…' : `${activeTab} results for "${q}"`}
       </h1>
 
@@ -157,11 +159,19 @@ function SearchResults() {
       ) : (
         <div>
           {activeTab === 'Songs' && (
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              {(items as Song[]).map((song, i) => (
-                <SongCard key={song.id} song={song} queue={items as Song[]} index={i} />
-              ))}
-            </div>
+            uiMode === 'aria' ? (
+              <div className="ar-list">
+                {(items as Song[]).map((song, i) => (
+                  <AriaSongRow key={song.id} song={song} queue={items as Song[]} index={i} />
+                ))}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                {(items as Song[]).map((song, i) => (
+                  <SongCard key={song.id} song={song} queue={items as Song[]} index={i} />
+                ))}
+              </div>
+            )
           )}
 
           {activeTab === 'Albums' && (

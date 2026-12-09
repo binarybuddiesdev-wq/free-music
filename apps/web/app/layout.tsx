@@ -4,6 +4,11 @@ import './globals.css'
 import './modern.css'
 import './studio.css'
 import './marquee.css'
+import './aria.css'
+import { ModeGate } from '@/components/ui/ModeGate'
+import { TooltipLayer } from '@/components/ui/TooltipLayer'
+import { AriaShell } from '@/components/aria/AriaShell'
+import { AriaTopBar } from '@/components/aria/AriaTopBar'
 import { MarqueeShell } from '@/components/marquee/MarqueeShell'
 import { MarqueePlayer } from '@/components/marquee/MarqueePlayer'
 import { StudioFX } from '@/components/ui/StudioFX'
@@ -78,15 +83,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   var fs = s && s.state && s.state.fontSize ? s.state.fontSize : 'medium';
                   document.documentElement.dataset.fontSize = fs;
                   var um = s && s.state && s.state.uiMode;
-                  var ui = um === 'legacy' || um === 'modern' || um === 'studio' || um === 'marquee' ? um : 'studio';
+                  var ui = um === 'legacy' || um === 'modern' || um === 'studio' || um === 'marquee' || um === 'aria' ? um : 'aria';
                   document.documentElement.setAttribute('data-ui', ui);
                   if (ui !== 'legacy') {
                     var l = document.createElement('link');
                     l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
-                    l.href = ui === 'marquee' ? '/fonts/anton-latin.woff2' : ui === 'studio' ? '/fonts/space-grotesk-latin.woff2' : '/fonts/plus-jakarta-sans-latin.woff2';
+                    l.href = ui === 'aria' ? '/fonts/inter-latin.woff2' : ui === 'marquee' ? '/fonts/anton-latin.woff2' : ui === 'studio' ? '/fonts/space-grotesk-latin.woff2' : '/fonts/plus-jakarta-sans-latin.woff2';
                     document.head.appendChild(l);
                   }
                   document.documentElement.setAttribute('data-font-size', fs);
+                  var raw2 = localStorage.getItem('ytm-ui');
+                  var u = raw2 ? JSON.parse(raw2) : null;
+                  document.documentElement.setAttribute('data-ar-side', u && u.state && u.state.ariaSidebarClosed ? 'closed' : 'open');
                 } catch (e) {}
               })();
             `,
@@ -113,11 +121,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </main>
           </MainShell>
           {/* Player only renders when a song is selected */}
-          <MarqueeShell />
-          <MarqueePlayer />
+          <ModeGate mode="aria">
+            <Suspense><AriaShell /></Suspense>
+            <AriaTopBar />
+          </ModeGate>
+          <ModeGate mode="marquee">
+            <MarqueeShell />
+            <MarqueePlayer />
+          </ModeGate>
           <MiniPlayer />
           <ExpandedPlayer />
           <ToastContainer />
+          <TooltipLayer />
         </Providers>
       </body>
     </html>

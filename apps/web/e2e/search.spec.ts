@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test'
+import { pinInterface } from './helpers'
 
 test.describe('Search Intelligence Flow', () => {
+  test.beforeEach(async ({ page }) => { await pinInterface(page, 'legacy') })
+
   test('typing in search bar triggers suggestions and navigates to search results', async ({ page }) => {
     await page.goto('/')
 
-    const searchInput = page.locator('input[placeholder*="Search"]')
+    const searchInput = page.locator('.app-header input[placeholder*="Search"]')
     await expect(searchInput).toBeVisible()
 
     await searchInput.fill('pushpa')

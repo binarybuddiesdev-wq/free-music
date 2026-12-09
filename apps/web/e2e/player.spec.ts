@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { pinInterface } from './helpers'
 
 /** A persisted session (what the app restores on reload) so the player UI renders without any network. */
 const restoredSession = {
@@ -21,6 +22,8 @@ const restoredSession = {
 }
 
 test.describe('Audio Player & Controls Flow', () => {
+  test.beforeEach(async ({ page }) => { await pinInterface(page, 'legacy') })
+
   test('keyboard shortcuts do not crash when no song is active', async ({ page }) => {
     await page.goto('/')
 

@@ -82,7 +82,7 @@ function normalize(raw: RawSong): Song {
     id: String(raw.id),
     title: decodeHtml(raw.title ?? 'Unknown'),
     artist: decodeHtml(artist),
-    album: raw.more_info?.album ?? '',
+    album: decodeHtml(raw.more_info?.album ?? ''),
     duration: Number(raw.more_info?.duration ?? 0),
     image: hiResImage(raw.image ?? ''),
     downloadUrl: decryptMediaUrl(encrypted),

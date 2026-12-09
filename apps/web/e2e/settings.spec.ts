@@ -32,10 +32,10 @@ test.describe('Settings & Theme Customization Flow', () => {
 })
 
 test.describe('Interface (studio / modern / legacy)', () => {
-  test('defaults to studio, switches through the dropdown and survives a reload', async ({ page }) => {
+  test('defaults to aria, switches through the dropdown and survives a reload', async ({ page }) => {
     await page.goto('/settings')
     const select = page.getByLabel('Interface')
-    await expect(page.locator('html')).toHaveAttribute('data-ui', 'studio')
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'aria')
 
     await select.selectOption('legacy')
     await expect(page.locator('html')).toHaveAttribute('data-ui', 'legacy')

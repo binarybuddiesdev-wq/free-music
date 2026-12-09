@@ -111,6 +111,9 @@ function SortableQueueItem({
 
 const isFullScreenViewport = () => window.matchMedia('(max-width: 767px)').matches
 
+/** How many queue rows are mounted at once. */
+const QUEUE_WINDOW = 150
+
 export function QueueDrawer() {
   const queue = useQueueStore((s) => s.queue)
   const shuffledQueue = useQueueStore((s) => s.shuffledQueue)
@@ -131,6 +134,13 @@ export function QueueDrawer() {
   // qIndex always indexes the active list (see lib/queue-logic.ts)
   const activeQueue = shuffleOn && shuffledQueue.length > 0 ? shuffledQueue : queue
   const activeIndex = qIndex
+
+  // A queue can hold a whole library. Only a window around the current song is mounted (sortable rows are
+  // costly); "Show more" grows it. Drag and drop still maps ids to real positions in the full queue.
+  const [shown, setShown] = useState(QUEUE_WINDOW)
+  const windowStart = Math.max(0, Math.min(activeIndex - 5, activeQueue.length - shown))
+  const windowEnd = Math.min(activeQueue.length, windowStart + shown)
+  const visibleQueue = activeQueue.length > shown ? activeQueue.slice(windowStart, windowEnd) : activeQueue
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
@@ -275,21 +285,34 @@ export function QueueDrawer() {
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={activeQueue.map(s => s.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={visibleQueue.map(s => s.id)} strategy={verticalListSortingStrategy}>
             <div style={{ flex: 1, overflowY: 'auto', padding: '8px 12px 80px', scrollbarWidth: 'none' }}>
-              {activeQueue.map((song, i) => (
-                <SortableQueueItem
-                  key={song.id}
-                  song={song}
-                  index={i}
-                  isCurrent={i === activeIndex}
-                  isPlaying={isPlaying && i === activeIndex}
-                  canRemove={i !== activeIndex}
-                  onPlay={() => playQueueIndex(i)}
-                  onRemove={() => removeAt(i)}
-                  onContextMenu={(e, s) => setCtx({ x: e.clientX, y: e.clientY, song: s })}
-                />
-              ))}
+              {windowStart > 0 && (
+                <button className="queue-more" onClick={() => setShown((n) => n + QUEUE_WINDOW)}>
+                  {windowStart} earlier {windowStart === 1 ? 'song' : 'songs'} · Show more
+                </button>
+              )}
+              {visibleQueue.map((song, j) => {
+                const i = visibleQueue === activeQueue ? j : windowStart + j
+                return (
+                  <SortableQueueItem
+                    key={song.id}
+                    song={song}
+                    index={i}
+                    isCurrent={i === activeIndex}
+                    isPlaying={isPlaying && i === activeIndex}
+                    canRemove={i !== activeIndex}
+                    onPlay={() => playQueueIndex(i)}
+                    onRemove={() => removeAt(i)}
+                    onContextMenu={(e, s) => setCtx({ x: e.clientX, y: e.clientY, song: s })}
+                  />
+                )
+              })}
+              {windowEnd < activeQueue.length && (
+                <button className="queue-more" onClick={() => setShown((n) => n + QUEUE_WINDOW)}>
+                  {activeQueue.length - windowEnd} more {activeQueue.length - windowEnd === 1 ? 'song' : 'songs'} · Show more
+                </button>
+              )}
             </div>
           </SortableContext>
         </DndContext>
