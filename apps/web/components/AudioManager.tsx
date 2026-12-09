@@ -2,7 +2,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { usePlayerStore, playElement } from '@/stores/player.store'
 import { useQueueStore } from '@/stores/queue.store'
-import { useSettingsStore, applyTheme, applyFontSize, EQ_PRESETS } from '@/stores/settings.store'
+import { useSettingsStore, applyTheme, applyFontSize, applyUiMode, EQ_PRESETS } from '@/stores/settings.store'
 import { getAudioQualityUrl } from '@/lib/utils'
 import { getOfflineSong } from '@/lib/offline-storage'
 import { getActiveQueue } from '@/lib/queue-logic'
@@ -101,6 +101,7 @@ export function AudioManager() {
 
   const theme = useSettingsStore((s) => s.theme)
   const fontSize = useSettingsStore((s) => s.fontSize)
+  const uiMode = useSettingsStore((s) => s.uiMode)
   const audioQuality = useSettingsStore((s) => s.audioQuality)
   const gapless = useSettingsStore((s) => s.gapless)
   const sleepTimerEnd = useSettingsStore((s) => s.sleepTimerEnd)
@@ -320,10 +321,11 @@ export function AudioManager() {
     el.load()
   }, [])
 
-  // 1. Theme & font size
+  // 1. Theme, interface mode & font size
   useEffect(() => {
     applyTheme(theme)
     applyFontSize(fontSize)
+    applyUiMode(uiMode)
 
     if (theme === 'system') {
       const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -331,7 +333,7 @@ export function AudioManager() {
       media.addEventListener('change', handleThemeChange)
       return () => media.removeEventListener('change', handleThemeChange)
     }
-  }, [theme, fontSize])
+  }, [theme, fontSize, uiMode])
 
   // 2. Register the audio element with the store; release blob URLs and animation frames on unmount
   useEffect(() => {

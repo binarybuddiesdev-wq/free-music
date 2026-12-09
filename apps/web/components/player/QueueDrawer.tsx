@@ -171,7 +171,7 @@ export function QueueDrawer() {
       ref={drawerRef}
       role="dialog"
       aria-label="Up next queue"
-      className="fade-in"
+      className="fade-in queue-drawer"
       style={{
         position: 'fixed',
         top: 56,

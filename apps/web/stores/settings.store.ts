@@ -4,6 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { dedupLocalStorage } from '@/lib/dedup-storage'
 import { DEFAULT_LANGUAGE } from '@/lib/languages'
 import { partializeSettings, mergeSettings } from '@/lib/settings-persist'
+import { DEFAULT_UI_MODE, normalizeUiMode, type UiMode } from '@/lib/ui-mode'
 
 export type Theme = 'dark' | 'light' | 'system'
 export type AudioQuality = 'low' | 'normal' | 'high'
@@ -23,6 +24,11 @@ export function applyTheme(theme: Theme) {
   }
 }
 
+export function applyUiMode(mode: UiMode) {
+  if (typeof window === 'undefined') return
+  document.documentElement.setAttribute('data-ui', mode)
+}
+
 export function applyFontSize(size: 'small' | 'medium' | 'large') {
   if (typeof window === 'undefined') return
   document.documentElement.setAttribute('data-font-size', size)
@@ -34,6 +40,9 @@ interface SettingsState {
   setLanguage: (lang: string) => void
 
   // Appearance
+  /** 'modern' = redesigned interface, 'legacy' = the original look */
+  uiMode: UiMode
+  setUiMode: (m: UiMode) => void
   theme: Theme
   setTheme: (t: Theme) => void
   fontSize: 'small' | 'medium' | 'large'
@@ -100,6 +109,12 @@ export const useSettingsStore = create<SettingsState>()(
     (set, get) => ({
       language: DEFAULT_LANGUAGE,
       setLanguage: (language) => set({ language }),
+
+      uiMode: DEFAULT_UI_MODE,
+      setUiMode: (uiMode) => {
+        set({ uiMode })
+        applyUiMode(uiMode)
+      },
 
       theme: 'dark',
       setTheme: (theme) => {
@@ -179,7 +194,7 @@ export const useSettingsStore = create<SettingsState>()(
       merge: (persisted, current) => {
         const merged = mergeSettings(persisted, current)
         // localStorage is user-editable: never trust a stored offset to be in range
-        return { ...merged, lyricsOffset: clampLyricsOffset(merged.lyricsOffset) }
+        return { ...merged, lyricsOffset: clampLyricsOffset(merged.lyricsOffset), uiMode: normalizeUiMode(merged.uiMode) }
       },
     }
   )

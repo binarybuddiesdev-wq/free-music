@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import './globals.css'
+import './modern.css'
 import { Providers } from '@/components/providers'
 import { Header } from '@/components/layout/Header'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -71,6 +72,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   document.documentElement.setAttribute('data-theme', theme);
                   var fs = s && s.state && s.state.fontSize ? s.state.fontSize : 'medium';
                   document.documentElement.dataset.fontSize = fs;
+                  var ui = s && s.state && s.state.uiMode === 'legacy' ? 'legacy' : 'modern';
+                  document.documentElement.setAttribute('data-ui', ui);
+                  if (ui === 'modern') {
+                    var l = document.createElement('link');
+                    l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+                    l.href = '/fonts/plus-jakarta-sans-latin.woff2';
+                    document.head.appendChild(l);
+                  }
                   document.documentElement.setAttribute('data-font-size', fs);
                 } catch (e) {}
               })();

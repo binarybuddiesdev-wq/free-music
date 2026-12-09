@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, dehydrate, hydrate, type DehydratedSt
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { PERSIST_KEY, shouldPersistQuery, wrapPersisted, unwrapPersisted } from '@/lib/query-persist'
 import { useLibraryStore } from '@/stores/library.store'
-import { useSettingsStore, applyTheme, applyFontSize } from '@/stores/settings.store'
+import { useSettingsStore, applyTheme, applyFontSize, applyUiMode } from '@/stores/settings.store'
 import { useUIStore } from '@/stores/ui.store'
 import { useQueueStore } from '@/stores/queue.store'
 import { usePlayerStore } from '@/stores/player.store'
@@ -66,14 +66,16 @@ function StoreHydrator() {
     const res = useSettingsStore.persist.rehydrate()
     if (res && typeof (res as Promise<void>).then === 'function') {
       (res as Promise<void>).then(() => {
-        const { theme, fontSize } = useSettingsStore.getState()
+        const { theme, fontSize, uiMode } = useSettingsStore.getState()
         applyTheme(theme)
         applyFontSize(fontSize)
+        applyUiMode(uiMode)
       })
     } else {
-      const { theme, fontSize } = useSettingsStore.getState()
+      const { theme, fontSize, uiMode } = useSettingsStore.getState()
       applyTheme(theme)
       applyFontSize(fontSize)
+      applyUiMode(uiMode)
     }
     useUIStore.persist.rehydrate()
     useQueueStore.persist.rehydrate()

@@ -44,7 +44,7 @@ function SectionRowContent({ id, title, languageOverride }: SectionRowProps) {
   return (
     <section style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h2 style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px' }}>{title}</h2>
+        <h2 className="section-title" style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px' }}>{title}</h2>
       </div>
 
       <CarouselRow>

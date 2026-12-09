@@ -367,3 +367,9 @@ button:not(:disabled):active, [role='button']:active, [role='menuitem']:active, 
 
 /* content-visibility clips to the box: keep the keyboard focus ring inside it */
 .cv-row:focus-visible, .cv-card:focus-visible { outline-offset: -2px; }
+
+/* ── Segmented control (Settings → Interface); both interfaces use it ── */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); }
+.segmented-item { background: transparent; border: 0; color: var(--text-secondary); font-size: .8125rem; font-weight: 500; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+.segmented-item:hover { color: var(--text-primary); }
+.segmented-item.is-active { background: var(--text-primary); color: var(--bg-base); font-weight: 600; }

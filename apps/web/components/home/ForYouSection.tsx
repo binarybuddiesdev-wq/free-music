@@ -68,7 +68,7 @@ export function ForYouSection({ languageOverride }: { languageOverride?: string 
     <section style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <h2 style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px' }}>
+          <h2 className="section-title" style={{ fontSize: '1.375rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.2px' }}>
             More of {topArtist}
           </h2>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Based on your recent listening</div>

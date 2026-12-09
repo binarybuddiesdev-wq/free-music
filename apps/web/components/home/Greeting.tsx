@@ -11,7 +11,7 @@ export function Greeting() {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, letterSpacing: '-0.3px' }}>{greeting}</h1>
+      <h1 className="hero-title" style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, letterSpacing: '-0.3px' }}>{greeting}</h1>
       <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Music picked for you</p>
     </div>
   )

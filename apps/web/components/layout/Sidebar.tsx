@@ -98,6 +98,7 @@ export function Sidebar() {
           return (
             <Link
               key={href}
+              aria-current={active ? 'page' : undefined}
               href={href}
               onClick={closeOnMobile}
               title={collapsed ? label : undefined}

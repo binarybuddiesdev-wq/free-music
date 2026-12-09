@@ -49,7 +49,7 @@ export default function ExplorePage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 24 }}>Explore</h1>
+      <h1 className="page-title" style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 24 }}>Explore</h1>
       {MOODS.map((mood) => (
         <MoodSection key={mood.label} mood={mood} language={language} />
       ))}

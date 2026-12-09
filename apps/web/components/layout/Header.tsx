@@ -183,7 +183,7 @@ export function Header() {
   }
 
   return (
-    <header style={{
+    <header className="app-header" style={{
       position: 'fixed', top: 0, left: 0, right: 0, height: 56, zIndex: 30,
       display: 'flex', alignItems: 'center', gap: 0,
       background: 'var(--bg-surface)',
@@ -283,7 +283,7 @@ export function Header() {
               id="search-sug-list"
               role="listbox"
               aria-label="Search suggestions"
-              className="fade-in"
+              className="fade-in menu-surface"
               style={{
                 position: 'absolute',
                 top: 'calc(100% + 6px)',

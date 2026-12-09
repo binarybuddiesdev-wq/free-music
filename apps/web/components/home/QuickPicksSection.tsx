@@ -32,7 +32,7 @@ export function QuickPicksSection({ languageOverride }: { languageOverride?: str
 
   return (
     <section style={{ marginBottom: 32 }}>
-      <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12, letterSpacing: '-.2px' }}>Quick picks</h2>
+      <h2 className="section-title" style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 12, letterSpacing: '-.2px' }}>Quick picks</h2>
       <div className="qp-grid">
         {loading
           ? Array.from({ length: 20 }).map((_, i) => <QuickPickSkeleton key={i} />)

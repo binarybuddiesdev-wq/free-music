@@ -30,6 +30,7 @@ export function MoodChips({ active: controlledActive, onSelect }: MoodChipsProps
           <button
             key={chip}
             onClick={() => handleClick(chip)}
+            aria-pressed={isActive}
             style={{
               flexShrink: 0, padding: '6px 14px', borderRadius: 20,
               border: '1px solid var(--border)', cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 500,
@@ -38,7 +39,7 @@ export function MoodChips({ active: controlledActive, onSelect }: MoodChipsProps
               color: isActive ? 'var(--bg-base)' : 'var(--text-primary)',
               transition: 'background .15s, color .15s',
             }}
-            className="hover-bg-border"
+            className="hover-bg-border chip"
           >
             {chip}
           </button>

@@ -5,6 +5,7 @@ import { usePlayerStore } from '@/stores/player.store'
 import { useLibraryStore } from '@/stores/library.store'
 import { showToast } from '@/components/ui/Toast'
 import { parseLibraryBackup, BackupError, MAX_BACKUP_BYTES } from '@/lib/library-backup'
+import type { UiMode } from '@/lib/ui-mode'
 
 const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 
@@ -58,6 +59,30 @@ function ThemeSelector() {
         </option>
       ))}
     </select>
+  )
+}
+
+function UiModeSelector() {
+  const uiMode = useSettingsStore((s) => s.uiMode)
+  const setUiMode = useSettingsStore((s) => s.setUiMode)
+  const options: { value: UiMode; label: string }[] = [
+    { value: 'modern', label: 'Modern' },
+    { value: 'legacy', label: 'Legacy' },
+  ]
+  return (
+    <div role="radiogroup" aria-label="Interface" className="segmented">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={uiMode === o.value}
+          onClick={() => setUiMode(o.value)}
+          className={uiMode === o.value ? 'segmented-item is-active' : 'segmented-item'}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -417,6 +442,9 @@ function SettingsContent() {
       <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.5px', marginBottom: 32 }}>Settings</h1>
 
       <Section title="Appearance">
+        <SettingRow label="Interface" description="Modern: glass surfaces and artwork-colored glow. Legacy: the original look. Your choice is remembered.">
+          <UiModeSelector />
+        </SettingRow>
         <SettingRow label="Theme" description="Choose color scheme (Dark, Light, or follow System)">
           <ThemeSelector />
         </SettingRow>

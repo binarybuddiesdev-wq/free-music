@@ -230,7 +230,7 @@ function LibraryContent() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 20 }}>Library</h1>
+      <h1 className="page-title" style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 20 }}>Library</h1>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 24, borderBottom: '1px solid var(--border)' }}>

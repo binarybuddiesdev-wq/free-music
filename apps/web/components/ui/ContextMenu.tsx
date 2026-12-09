@@ -78,7 +78,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
     return (
       <div
         ref={ref}
-        className="fade-in"
+        className="fade-in menu-surface"
         role="menu"
         aria-label="Song options"
         onKeyDown={handleMenuKeyDown}
@@ -160,7 +160,7 @@ export function ContextMenu({ song, x, y, onClose }: ContextMenuProps) {
   return (
     <div
       ref={ref}
-      className="fade-in"
+      className="fade-in menu-surface"
       role="menu"
       aria-label="Song options"
       onKeyDown={handleMenuKeyDown}
