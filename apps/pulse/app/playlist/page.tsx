@@ -1,6 +1,6 @@
 'use client'
-import { use, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Pencil, Play, Shuffle, Trash2 } from 'lucide-react'
 import { Mosaic } from '@/components/Mosaic'
 import { TrackRow } from '@/components/TrackRow'
@@ -9,8 +9,8 @@ import { formatTotal, songCount, totalSeconds } from '@/lib/playlists'
 import { selectPlaylist, useLibrary } from '@/stores/library'
 import { usePlayer } from '@/stores/player'
 
-export default function PlaylistPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params)
+function PlaylistView() {
+  const id = useSearchParams().get('id') ?? ''
   const router = useRouter()
   const playlist = useLibrary(selectPlaylist(id))
   const [name, setName] = useState<string | null>(null)
@@ -45,4 +45,9 @@ export default function PlaylistPage({ params }: { params: Promise<{ id: string 
       )}
     </div>
   )
+}
+
+// A static page that reads the id from the query: a service worker can cache it, so playlists open offline
+export default function PlaylistPage() {
+  return <Suspense><PlaylistView /></Suspense>
 }

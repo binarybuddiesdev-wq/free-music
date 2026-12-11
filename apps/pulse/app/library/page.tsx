@@ -39,12 +39,12 @@ export default function LibraryPage() {
       {tab === 'playlists' ? (
         <>
           <div className="library-tools">
-            <button className="btn primary" onClick={() => { const id = useLibrary.getState().createPlaylist('New playlist'); router.push(`/playlist/${id}`) }}><Plus size={17} />New playlist</button>
+            <button className="btn primary" onClick={() => { const id = useLibrary.getState().createPlaylist('New playlist'); router.push(`/playlist?id=${id}`) }}><Plus size={17} />New playlist</button>
           </div>
           {playlists.length === 0 ? <div className="notice">Make a playlist, then add songs from the “…” menu on any song.</div> : (
             <div className="playlist-grid">
               {playlists.map((p) => (
-                <Link key={p.id} className="playlist-card" href={`/playlist/${p.id}`}>
+                <Link key={p.id} className="playlist-card" href={`/playlist?id=${p.id}`}>
                   <Mosaic tracks={p.tracks} />
                   <b>{p.name}</b><i>{songCount(p.tracks.length)}{p.tracks.length ? ` · ${formatTotal(totalSeconds(p.tracks))}` : ''}</i>
                 </Link>

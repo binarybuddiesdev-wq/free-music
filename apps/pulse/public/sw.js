@@ -1,9 +1,9 @@
 /* Pulse service worker: keeps the app shell available offline.
  * It never touches /api/ (streams, ranges, lyrics must always be live) or non-GET requests.
  * Changing the rules or SHELL_URLS below? Bump CACHE_VERSION so old caches are dropped. */
-const CACHE_VERSION = 'pulse-v2'
+const CACHE_VERSION = 'pulse-v3'
 /* Pages that exist without data, cached on install so the app opens offline on a first visit too. */
-const SHELL_URLS = ['/', '/library', '/search', '/settings']
+const SHELL_URLS = ['/', '/library', '/search', '/settings', '/playlist']
 const STATIC_CACHE = `${CACHE_VERSION}-static`
 const PAGES_CACHE = `${CACHE_VERSION}-pages`
 
@@ -54,6 +54,6 @@ async function networkFirstPage(req) {
     return res
   } catch {
     // Offline: the page itself, or any cached page (the app is client-rendered, so any shell can boot it)
-    return (await cache.match(req)) || (await cache.match('/')) || Response.error()
+    return (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true })) || (await cache.match('/')) || Response.error()
   }
 }
