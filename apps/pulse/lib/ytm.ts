@@ -2,6 +2,7 @@ import 'server-only'
 import { Innertube } from 'youtubei.js'
 import type { AudioQuality, Lyrics, Shelf, StreamInfo, Track } from './types'
 import type { Card } from './ytm-types'
+import { normalize } from './lyrics-match'
 import { pickCounterpart, songName } from './version-match'
 import { expectedScript, pickLyricsMatch, type Candidate, type Script, type WantedTrack } from './lyrics-match'
 import { cleanTitle, isMediaHost, parseLrc, secondsUntilExpiry, sharpCover } from './media'
@@ -292,7 +293,9 @@ const counterpartCache = new Map<string, { track: Track | null; until: number }>
  * to signed-in sessions, so candidates come from a search and are accepted when title, artist and length agree.
  */
 export async function counterpartOf(track: { id: string; title: string; artist: string; duration: number }, want: 'song' | 'video'): Promise<Track | null> {
-  const key = `${track.id}:${want}`
+  // The answer depends on the title, artist and length the caller sent, so those are part of the key: a request
+  // with different (or invented) metadata can never read or overwrite another request's cached pairing
+  const key = [track.id, want, songName(track.title, track.artist), normalize(track.artist), Math.round(track.duration / 5)].join('|')
   const hit = counterpartCache.get(key)
   if (hit && hit.until > Date.now()) return hit.track
   const name = songName(track.title, track.artist)

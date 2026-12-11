@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 interface PopoverProps {
   trigger: (props: { open: boolean; toggle: () => void; id: string }) => React.ReactNode
-  children: React.ReactNode
+  /** A function receives `close`, for panels whose actions should dismiss them. */
+  children: React.ReactNode | ((close: () => void) => React.ReactNode)
   label: string
   align?: 'start' | 'end'
   /** `up` opens above the trigger (for controls at the bottom of the screen). */
@@ -35,7 +36,7 @@ export function Popover({ trigger, children, label, align = 'end', direction = '
       {trigger({ open, toggle: () => setOpen((o) => !o), id })}
       {open && (
         <div id={id} role="dialog" aria-label={label} className={`popover-panel is-${align} is-${direction}`}>
-          {children}
+          {typeof children === 'function' ? children(() => setOpen(false)) : children}
         </div>
       )}
     </div>
