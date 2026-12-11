@@ -536,3 +536,7 @@ html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(
 
 /* The queue drawer opens above Now Playing */
 html[data-ui="aria"] .queue-drawer { z-index: 60 !important; }
+
+/* Browse: Apple-style section titles (no emoji, large, bold) */
+html[data-ui="aria"] .explore-heading { font-size: 1.375rem !important; font-weight: 700 !important; letter-spacing: -.02em; margin-bottom: 12px !important; }
+html[data-ui="aria"] .explore-emoji { display: none; }
