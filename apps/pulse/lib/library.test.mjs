@@ -36,12 +36,24 @@ test('playlist helpers', () => {
   assert.equal(formatTotal(120 * 60), '2 hr')
 })
 
-const data = () => ({ liked: [t('a')], recent: [t('b')], playlists: [{ id: 'p1', name: 'Road', tracks: [t('a'), t('b')], createdAt: 1, updatedAt: 2 }], settings: DEFAULT_SETTINGS })
+const data = () => ({ liked: [t('a')], recent: [t('b')], playlists: [{ id: 'p1', name: 'Road', tracks: [t('a'), t('b')], createdAt: 1, updatedAt: 2 }], settings: DEFAULT_SETTINGS, stats: [] })
 
 test('a backup round-trips', () => {
   const parsed = parseBackup(serializeBackup(data(), 5))
   assert.equal(parsed.ok, true)
   assert.deepEqual(parsed.data, data())
+})
+
+import { emptyBucket, record } from './listening-stats.ts'
+test('listening history survives a backup and bad history is rejected or cleaned', () => {
+  const b = emptyBucket('2026-03')
+  record(b, t('a'), 5000, true, new Date('2026-03-05T10:00:00'))
+  const parsed = parseBackup(serializeBackup({ ...data(), stats: [b] }, 1))
+  assert.equal(parsed.ok, true)
+  assert.deepEqual(parsed.data.stats, [b])
+  assert.equal(parseBackup(JSON.stringify({ app: 'pulse', version: 1, stats: 'x' })).ok, false)
+  const messy = parseBackup(JSON.stringify({ app: 'pulse', version: 1, stats: [b, b, { month: 'nope' }] }))
+  assert.equal(messy.data.stats.length, 1)
 })
 
 test('bad backups are rejected with a reason and never partially accepted', () => {

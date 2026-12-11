@@ -1,4 +1,5 @@
 'use client'
+import { ForYou } from '@/components/ForYou'
 import { Shelf, CollectionCard, TrackCard } from '@/components/Shelf'
 import { useApi } from '@/lib/use-api'
 import type { Track } from '@/lib/types'
@@ -23,6 +24,7 @@ export default function HomePage() {
           {recent.slice(0, 14).map((t) => <TrackCard key={t.id} track={t} queue={recent} />)}
         </Shelf>
       )}
+      <ForYou />
       {loading && <div className="skeleton-shelf" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className="skeleton" />)}</div>}
       {error && <div className="notice">Home could not load. <button className="link-btn" onClick={reload}>Try again</button></div>}
       {data?.shelves.map((shelf) => (

@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Library, Search, Settings } from 'lucide-react'
+import { BarChart3, Home, Library, Search, Settings } from 'lucide-react'
 
 const ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
   { href: '/library', label: 'Library', icon: Library },
+  { href: '/replay', label: 'Replay', icon: BarChart3 },
   { href: '/settings', label: 'Settings', icon: Settings },
 ] as const
 

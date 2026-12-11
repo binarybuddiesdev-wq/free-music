@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './controls.css'
+import './replay.css'
 import { AudioEngine } from '@/components/AudioEngine'
 import { Dock } from '@/components/Dock'
 import { NowPlaying } from '@/components/NowPlaying'

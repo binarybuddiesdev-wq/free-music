@@ -1,3 +1,4 @@
+import { sanitizeBucket, type Bucket } from './listening-stats.ts'
 import { cleanName, MAX_PLAYLIST_TRACKS, type Playlist } from './playlists.ts'
 import { sanitizeSettings, type Settings } from './settings.ts'
 import { sanitizeTrack } from './track.ts'
@@ -8,12 +9,15 @@ export interface LibraryData {
   recent: Track[]
   playlists: Playlist[]
   settings: Settings
+  /** Listening history, one bucket per month. */
+  stats: Bucket[]
 }
 
 export const BACKUP_VERSION = 1
 const MAX_FILE_CHARS = 25_000_000
 const MAX_LIKED = 20_000
 const MAX_PLAYLISTS = 500
+const MAX_MONTHS = 600
 
 export function serializeBackup(data: LibraryData, now: number): string {
   return JSON.stringify({ app: 'pulse', version: BACKUP_VERSION, exportedAt: now, ...data })
@@ -67,7 +71,14 @@ export function parseBackup(text: string): ParsedBackup {
     const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
     playlists.push({ id, name: cleanName(typeof item.name === 'string' ? item.name : ''), tracks, createdAt: stamp(item.createdAt), updatedAt: stamp(item.updatedAt) })
   }
-  return { ok: true, data: { liked, recent, playlists, settings: sanitizeSettings(r.settings) } }
+  const rawStats = r.stats === undefined ? [] : r.stats
+  if (!Array.isArray(rawStats) || rawStats.length > MAX_MONTHS) return { ok: false, error: 'The listening history in the backup is not valid.' }
+  const stats: Bucket[] = []
+  for (const b of rawStats) {
+    const bucket = sanitizeBucket(b)
+    if (bucket && !stats.some((x) => x.month === bucket.month)) stats.push(bucket)
+  }
+  return { ok: true, data: { liked, recent, playlists, settings: sanitizeSettings(r.settings), stats } }
 }
 
 function hash(text: string): number {

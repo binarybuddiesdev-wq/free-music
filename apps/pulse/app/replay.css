@@ -1,0 +1,49 @@
+/* Replay page and the year story. */
+.replay section { margin-top: 28px; }
+.replay section > h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.replay > .hint { margin: 4px 0 14px; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 18px 0; }
+.stat-tiles > div { display: grid; gap: 2px; padding: 16px; border-radius: 18px; background: var(--surface); }
+.stat-tiles b { font-size: 1.5rem; letter-spacing: -.02em; }
+.stat-tiles span { color: var(--text-3); font-size: .8125rem; }
+.ranked { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ranked li { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px 4px; }
+.rank-n { text-align: center; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.rank-art { width: 52px; height: 52px; border-radius: 10px; }
+.rank-art.round, .story-thumb.round, .story-art.round { border-radius: 50%; }
+.rank-main { display: grid; min-width: 0; }
+.rank-main b, .rank-main i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-main i { font-style: normal; color: var(--text-3); font-size: .8125rem; }
+.hours { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding: 8px 0; }
+.hours span { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--surface-hover); transition: height .5s var(--ease); }
+.hours span.is-peak { background: var(--grad); }
+.hours-axis { display: flex; justify-content: space-between; color: var(--text-3); font-size: .75rem; }
+
+.story { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; color: #fff; outline: 0; background: radial-gradient(120% 90% at 20% 0%, hsl(var(--hue) 75% 38%), hsl(calc(var(--hue) + 50) 70% 14%) 70%); transition: background .6s ease; animation: fade .3s ease; }
+.story-bars { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; gap: 5px; z-index: 3; }
+.story-bars span { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; position: relative; }
+.story-bars span.is-done { background: #fff; }
+.story-bars span.is-live::after { content: ''; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: story-fill linear forwards; }
+@keyframes story-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.story-top { position: absolute; top: 28px; right: 16px; display: flex; gap: 8px; z-index: 4; }
+.story-zone { position: absolute; top: 70px; bottom: 50px; width: 35%; z-index: 2; }
+.story-zone.left { left: 0; } .story-zone.right { right: 0; width: 65%; }
+.story-body { position: relative; z-index: 1; width: min(560px, 90vw); display: grid; justify-items: center; gap: 14px; text-align: center; animation: story-in .6s var(--ease); }
+.story-body p { margin: 0; font-size: 1.125rem; opacity: .9; }
+.story-eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .8125rem !important; opacity: .75 !important; }
+.story-big { margin: 0; font-size: clamp(4rem, 18vw, 8rem); line-height: 1; letter-spacing: -.05em; }
+.story-big.small { font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: -.03em; }
+.story-art { width: min(240px, 55vw); aspect-ratio: 1; border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.story-list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; text-align: left; }
+.story-list li { display: grid; grid-template-columns: 24px 52px minmax(0, 1fr); gap: 12px; align-items: center; animation: story-in .5s var(--ease) both; }
+.story-list li > span { text-align: center; font-weight: 800; opacity: .8; }
+.story-thumb { width: 52px; height: 52px; border-radius: 10px; }
+.story-list b, .story-list i { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-list i { font-style: normal; opacity: .75; font-size: .875rem; }
+.story-tiles > div { background: rgba(255, 255, 255, .14); }
+.story-nav { position: absolute; bottom: 18px; display: flex; align-items: center; gap: 6px; opacity: .6; font-size: .8125rem; z-index: 3; }
+@keyframes story-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+
+.mix-art { display: grid; grid-template: 1fr 1fr / 1fr 1fr; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.mix-art .cover { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.mix-card b { display: flex; align-items: center; gap: 6px; }
