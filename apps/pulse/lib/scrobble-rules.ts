@@ -1,4 +1,6 @@
+import { artistsOverlap } from './lyrics-match.ts'
 import { md5 } from './md5.ts'
+import { songName } from './version-match.ts'
 
 /** Last.fm's rules: songs under 30 s never count; otherwise after half the song or four minutes, whichever is first. */
 export const MIN_TRACK_SECONDS = 30
@@ -34,3 +36,7 @@ export function lastfmSignature(params: Record<string, string>, secret: string):
 
 /** Last.fm wants one artist; "A, B & C" becomes "A". */
 export const primaryArtist = (artists: string): string => artists.split(/\s*(?:,|&| feat\.? | ft\.? )\s*/i)[0]?.trim() || artists
+
+/** The same song in its other version (song ↔ video): listening carries over instead of starting a new listen. */
+export const sameSong = (a: { title: string; artist: string }, b: { title: string; artist: string }): boolean =>
+  songName(a.title, a.artist) === songName(b.title, b.artist) && artistsOverlap(a.artist, b.artist)

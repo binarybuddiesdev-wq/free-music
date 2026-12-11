@@ -145,3 +145,7 @@ kbd { display: inline-block; min-width: 28px; padding: 3px 9px; text-align: cent
 .scrobble-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .scrobble-form { display: grid; gap: 8px; }
 .hint { color: var(--text-3); font-size: .8125rem; margin: 0; }
+.download-queue { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.download-queue li { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface); }
+.download-queue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-queue progress { width: 100%; accent-color: var(--accent); }

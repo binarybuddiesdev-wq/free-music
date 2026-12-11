@@ -22,6 +22,8 @@ export default function LibraryPage() {
   const downloads = useDownloads((d) => d.songs)
   const downloadProgress = useDownloads((d) => d.progress)
   const downloadedList = Object.values(downloads).sort((a, b) => b.savedAt - a.savedAt).map((d) => d.track)
+  const titles = useDownloads((d) => d.titles)
+  const active = Object.entries(downloadProgress)
   const used = Object.values(downloads).reduce((n, d) => n + d.bytes, 0)
   const [tab, setTab] = useState<Tab>('liked')
   const likedList = Object.values(liked).reverse()
@@ -36,6 +38,13 @@ export default function LibraryPage() {
         <button role="tab" aria-selected={tab === 'downloads'} onClick={() => setTab('downloads')}>Downloads · {downloadedList.length}</button>
         <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>History · {recent.length}</button>
       </div>
+      {tab === 'downloads' && active.length > 0 && (
+        <ul className="download-queue" aria-label="Downloading">
+          {active.map(([id, fraction]) => (
+            <li key={id}><span>{titles[id] ?? 'Downloading…'}</span><progress max={1} value={fraction} aria-label="Progress" /><button className="link-btn" onClick={() => useDownloads.getState().cancel(id)}>Cancel</button></li>
+          ))}
+        </ul>
+      )}
       {tab === 'playlists' ? (
         <>
           <div className="library-tools">

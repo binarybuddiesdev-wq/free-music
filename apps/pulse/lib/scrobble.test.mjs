@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { md5 } from './md5.ts'
-import { advancePlayTimer, lastfmSignature, newPlayTimer, primaryArtist, scrobbleThreshold } from './scrobble-rules.ts'
+import { sameSong, advancePlayTimer, lastfmSignature, newPlayTimer, primaryArtist, scrobbleThreshold } from './scrobble-rules.ts'
 
 test('md5 matches the standard test vectors', () => {
   assert.equal(md5(''), 'd41d8cd98f00b204e9800998ecf8427e')
@@ -39,4 +39,9 @@ test('last.fm signature and artist', () => {
   assert.equal(primaryArtist('Arijit Singh, Shreya Ghoshal'), 'Arijit Singh')
   assert.equal(primaryArtist('A & B'), 'A')
   assert.equal(primaryArtist('Solo'), 'Solo')
+})
+
+test('a song and its video are the same listen', () => {
+  assert.equal(sameSong({ title: 'Kesariya (From "Brahmastra")', artist: 'Arijit Singh' }, { title: 'Kesariya (Official Video)', artist: 'Arijit Singh' }), true)
+  assert.equal(sameSong({ title: 'Kesariya', artist: 'Arijit Singh' }, { title: 'Apna Bana Le', artist: 'Arijit Singh' }), false)
 })

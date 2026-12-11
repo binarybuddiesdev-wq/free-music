@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { boundRange, isVideoId, parseQuality, parseVideoHeight } from '@/lib/media'
 import { limited } from '@/lib/guard'
-import { forgetStream, resolveStream } from '@/lib/ytm'
+import { forgetStream, resetStreamClient, resolveStream } from '@/lib/ytm'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +31,13 @@ export async function GET(req: NextRequest) {
       forgetStream(id)
       stream = await resolveStream(id, { ...options, fresh: true })
       upstream = await open(stream.url)
+      if (!upstream.ok && upstream.status !== 206 && upstream.status !== 416) {
+        // Fresh URLs failing too points at the session itself: start a new one, once
+        resetStreamClient()
+        forgetStream(id)
+        stream = await resolveStream(id, { ...options, fresh: true })
+        upstream = await open(stream.url)
+      }
     }
     if (upstream.status === 416) {
       // The player asked for bytes past the end of the file: tell it so, it is not a server fault

@@ -1,4 +1,4 @@
-import { advancePlayTimer, newPlayTimer, scrobbleThreshold, type PlayTimer } from '@/lib/scrobble-rules'
+import { advancePlayTimer, newPlayTimer, sameSong, scrobbleThreshold, type PlayTimer } from '@/lib/scrobble-rules'
 import { lastfmNowPlaying, lastfmScrobble, listenbrainzNowPlaying, listenbrainzScrobble, RejectedError, type ListenInfo } from '@/lib/scrobble-clients'
 import { currentTrack, usePlayer } from '@/stores/player'
 import { useScrobble, type PendingListen } from '@/stores/scrobble'
@@ -35,6 +35,11 @@ export class Scrobbler {
   }
 
   private begin(track: ReturnType<typeof currentTrack>, duration: number): void {
+    // Switching between a song and its video is the same listen, not a new one
+    if (track && this.info && sameSong({ title: track.title, artist: track.artists }, { title: this.info.title, artist: this.info.artist })) {
+      this.trackId = track.id
+      return
+    }
     this.trackId = track?.id ?? null
     this.timer = newPlayTimer()
     this.sent = false

@@ -19,6 +19,8 @@ interface DownloadsState {
   songs: Record<string, DownloadedSong>
   /** 0..1 for songs being downloaded now or waiting. */
   progress: Record<string, number>
+  /** Titles of songs being downloaded, for the progress list. */
+  titles: Record<string, string>
   hydrate: () => Promise<void>
   download: (track: Track) => void
   cancel: (id: string) => void
@@ -54,7 +56,7 @@ async function fetchWhole(id: string, signal: AbortSignal, onProgress: (fraction
 }
 
 export const useDownloads = create<DownloadsState>()((set, get) => {
-  const finish = (id: string) => set((s) => { const progress = { ...s.progress }; delete progress[id]; return { progress } })
+  const finish = (id: string) => set((s) => { const progress = { ...s.progress }; const titles = { ...s.titles }; delete progress[id]; delete titles[id]; return { progress, titles } })
 
   async function pump(): Promise<void> {
     if (working) return
@@ -85,6 +87,7 @@ export const useDownloads = create<DownloadsState>()((set, get) => {
     ready: false,
     songs: {},
     progress: {},
+    titles: {},
     hydrate: async () => {
       if (get().ready) return
       try {
@@ -108,7 +111,7 @@ export const useDownloads = create<DownloadsState>()((set, get) => {
       if (!downloadAllowed(useSettings.getState().wifiOnlyDownloads, connection)) { showToast('Downloads are paused on mobile data. Change this in Settings.'); return }
       aborters.set(track.id, new AbortController())
       queue.push(track)
-      set((st) => ({ progress: { ...st.progress, [track.id]: 0 } }))
+      set((st) => ({ progress: { ...st.progress, [track.id]: 0 }, titles: { ...st.titles, [track.id]: track.title } }))
       void pump()
     },
     cancel: (id) => { aborters.get(id)?.abort(); finish(id) },
@@ -120,7 +123,7 @@ export const useDownloads = create<DownloadsState>()((set, get) => {
     removeAll: async () => {
       for (const c of aborters.values()) c.abort()
       dropAllOfflineUrls()
-      set({ songs: {}, progress: {} })
+      set({ songs: {}, progress: {}, titles: {} })
       try { await clearSongs() } catch { showToast('Could not clear the downloads') }
     },
   }
