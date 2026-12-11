@@ -1,11 +1,20 @@
 /* Pulse service worker: keeps the app shell available offline.
  * It never touches /api/ (streams, ranges, lyrics must always be live) or non-GET requests.
- * Changing the rules below? Bump CACHE_VERSION so old caches are dropped. */
-const CACHE_VERSION = 'pulse-v1'
+ * Changing the rules or SHELL_URLS below? Bump CACHE_VERSION so old caches are dropped. */
+const CACHE_VERSION = 'pulse-v2'
+/* Pages that exist without data, cached on install so the app opens offline on a first visit too. */
+const SHELL_URLS = ['/', '/library', '/search', '/settings']
 const STATIC_CACHE = `${CACHE_VERSION}-static`
 const PAGES_CACHE = `${CACHE_VERSION}-pages`
 
-self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(PAGES_CACHE)
+    // One missing page must not block installing the worker
+    await Promise.allSettled(SHELL_URLS.map((url) => cache.add(url)))
+    await self.skipWaiting()
+  })())
+})
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
