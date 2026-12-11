@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Library, Search } from 'lucide-react'
+import { Home, Library, Search, Settings } from 'lucide-react'
 
 const ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
   { href: '/library', label: 'Library', icon: Library },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ] as const
 
 /** Vertical icon rail on desktop, bottom tab bar on phones. */

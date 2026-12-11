@@ -4,6 +4,8 @@ import { ChevronDown, Heart, ListMusic, MessageSquareQuote } from 'lucide-react'
 import { Cover } from './Cover'
 import { Lyrics } from './Lyrics'
 import { Seekbar } from './Seekbar'
+import { PlayerMenu } from './PlayerMenu'
+import { StatsForNerds } from './StatsForNerds'
 import { Transport } from './Transport'
 import { currentTrack, usePlayer } from '@/stores/player'
 import { useLibrary } from '@/stores/library'
@@ -47,6 +49,7 @@ export function NowPlaying() {
       <header className="np-top">
         <button className="glass-btn" onClick={() => usePlayer.getState().setExpanded(false)} aria-label="Close Now Playing" data-tip="Close · Esc"><ChevronDown size={22} /></button>
         <div className="np-top-right">
+          <PlayerMenu />
           <button className={`glass-btn np-lyrics-toggle${lyricsOnly ? ' is-on' : ''}`} onClick={() => setLyricsOnly((v) => !v)} aria-label="Lyrics" aria-pressed={lyricsOnly} data-tip="Lyrics"><MessageSquareQuote size={20} /></button>
           <button className="glass-btn" onClick={() => usePlayer.getState().setQueueOpen(true)} aria-label="Queue" data-tip="Queue"><ListMusic size={20} /></button>
         </div>
@@ -61,6 +64,7 @@ export function NowPlaying() {
           <Seekbar value={progress} max={duration} onSeek={(t) => usePlayer.getState().seek(t)} label="Playback position" />
           <div className="np-times"><span>{formatTime(progress)}</span><span>-{formatTime(Math.max(0, duration - progress))}</span></div>
           <Transport large />
+          <StatsForNerds />
         </section>
         <section className="np-lyrics" aria-label="Lyrics"><Lyrics /></section>
       </div>
