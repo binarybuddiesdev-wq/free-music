@@ -4,6 +4,7 @@ import { SLEEP_FADE_SECONDS, sleepRemainingMs } from '@/lib/sleep'
 import { resolveQuality } from '@/lib/settings'
 import type { StreamInfo, Track } from '@/lib/types'
 import { streamUrl } from '@/lib/use-api'
+import { audioClock } from './clock'
 import { currentTrack, peekNext, usePlayer } from '@/stores/player'
 import { useSettings } from '@/stores/settings'
 import { useLibrary } from '@/stores/library'
@@ -82,6 +83,7 @@ export class PlaybackEngine {
     const settings = useSettings
     let prev = player.getState()
     let prevSettings = settings.getState()
+    audioClock.element = () => this.active.el
     this.applySettings(prevSettings, null)
     this.syncTrack(null)
 
@@ -105,6 +107,7 @@ export class PlaybackEngine {
 
   dispose(): void {
     this.disposed = true
+    audioClock.element = () => null
     this.unsubscribe.forEach((fn) => fn())
     this.clearSleep()
     if (this.fading) window.clearTimeout(this.fading.timer)

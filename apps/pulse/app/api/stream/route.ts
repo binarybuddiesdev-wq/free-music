@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { boundRange, isVideoId, parseQuality } from '@/lib/media'
+import { boundRange, isVideoId, parseQuality, parseVideoHeight } from '@/lib/media'
 import { limited } from '@/lib/guard'
 import { forgetStream, resolveStream } from '@/lib/ytm'
 
@@ -17,19 +17,24 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id')
   if (!isVideoId(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
-  const quality = parseQuality(req.nextUrl.searchParams.get('q'))
+  const kind = req.nextUrl.searchParams.get('kind') === 'video' ? 'video' : 'audio'
+  const options = { quality: parseQuality(req.nextUrl.searchParams.get('q')), kind, height: parseVideoHeight(req.nextUrl.searchParams.get('h')) } as const
   const range = boundRange(req.headers.get('range'))
   if (!range) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */*' } })
   const open = (url: string) => fetch(url, { headers: { Range: `bytes=${range.start}-${range.end}` }, signal: req.signal })
 
   try {
-    let stream = await resolveStream(id, { quality })
+    let stream = await resolveStream(id, options)
     let upstream = await open(stream.url)
     if (upstream.status === 403 || upstream.status === 410) {
       // The URL went stale (or was tied to a session that is gone): resolve a fresh one once
       forgetStream(id)
-      stream = await resolveStream(id, { fresh: true, quality })
+      stream = await resolveStream(id, { ...options, fresh: true })
       upstream = await open(stream.url)
+    }
+    if (upstream.status === 416) {
+      // The player asked for bytes past the end of the file: tell it so, it is not a server fault
+      return new Response(null, { status: 416, headers: { 'Content-Range': upstream.headers.get('content-range') ?? 'bytes */*' } })
     }
     if (!upstream.ok && upstream.status !== 206) {
       return NextResponse.json({ error: 'Stream unavailable' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })

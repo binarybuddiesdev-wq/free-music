@@ -39,6 +39,8 @@ interface PlayerState {
   cycleRepeat: () => void
   setExpanded: (open: boolean) => void
   setQueueOpen: (open: boolean) => void
+  /** Swaps the current track for its other version (song ↔ video), keeping the position. */
+  switchVersion: (track: Track) => void
   setSleep: (timer: SleepTimer | null) => void
   setInfo: (info: StreamInfo | null) => void
   // Reported by the audio engine
@@ -136,6 +138,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   cycleRepeat: () => set((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' })),
   setExpanded: (expanded) => set({ expanded }),
   setQueueOpen: (queueOpen) => set({ queueOpen }),
+  switchVersion: (track) =>
+    set((s) => {
+      if (s.index < 0 || s.queue[s.index]?.id === track.id) return s
+      const queue = [...s.queue]
+      queue[s.index] = track
+      return { queue, error: null, duration: track.duration || s.duration, seekRequest: { time: s.progress, n: s.seekRequest.n + 1 } }
+    }),
   setSleep: (sleep) => set({ sleep }),
   setInfo: (info) => set({ info }),
 

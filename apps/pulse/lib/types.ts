@@ -7,6 +7,8 @@ export interface Track {
   /** Seconds; 0 when unknown. */
   duration: number
   cover: string
+  /** True when this id is a music video rather than the audio-only song. */
+  video?: boolean
 }
 
 export interface LyricLine {
@@ -37,4 +39,7 @@ export interface StreamInfo {
   channels: number | null
   loudnessDb: number | null
   quality: Exclude<AudioQuality, 'auto'>
+  /** Video streams only: the heights on offer and the one chosen. */
+  heights?: number[]
+  height?: number
 }

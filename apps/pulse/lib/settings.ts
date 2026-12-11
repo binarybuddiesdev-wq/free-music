@@ -10,11 +10,15 @@ export interface Settings {
   eqGains: EqGains
   quality: AudioQuality
   normalizeVolume: boolean
+  /** Music-video resolution; 0 picks one for the connection. */
+  videoHeight: number
   /** Tint the app with colours taken from the current artwork. */
   artworkTheme: boolean
   /** Show codec, bitrate and sample rate on the Now Playing screen. */
   statsForNerds: boolean
 }
+
+export const VIDEO_HEIGHTS = [360, 480, 720, 1080] as const
 
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const
 
@@ -25,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   eqGains: EQ_PRESETS.Flat,
   quality: 'auto',
   normalizeVolume: true,
+  videoHeight: 0,
   artworkTheme: true,
   statsForNerds: false,
 }
@@ -48,6 +53,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     eqGains: r.eqGains === undefined ? d.eqGains : normalizeGains(r.eqGains),
     quality: QUALITIES.includes(r.quality as AudioQuality) ? (r.quality as AudioQuality) : d.quality,
     normalizeVolume: bool(r.normalizeVolume, d.normalizeVolume),
+    videoHeight: (VIDEO_HEIGHTS as readonly number[]).includes(r.videoHeight as number) ? (r.videoHeight as number) : 0,
     artworkTheme: bool(r.artworkTheme, d.artworkTheme),
     statsForNerds: bool(r.statsForNerds, d.statsForNerds),
   }
@@ -58,4 +64,9 @@ export function resolveQuality(quality: AudioQuality, connection: { saveData?: b
   if (quality !== 'auto') return quality
   if (connection?.saveData) return 'low'
   return connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g' || connection?.effectiveType === '3g' ? 'low' : 'high'
+}
+
+/** The video height to request: the chosen one, or 360p on slow connections and 720p otherwise. */
+export function resolveVideoHeight(height: number, connection: { saveData?: boolean; effectiveType?: string } | undefined): number {
+  return height > 0 ? height : resolveQuality('auto', connection) === 'low' ? 360 : 720
 }

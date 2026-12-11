@@ -7,6 +7,7 @@ import { NowPlaying } from '@/components/NowPlaying'
 import { Providers } from '@/components/Providers'
 import { QueuePanel } from '@/components/QueuePanel'
 import { Rail } from '@/components/Rail'
+import { Toaster } from '@/components/Toaster'
 
 export const metadata: Metadata = {
   title: 'Pulse',
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Dock />
           <NowPlaying />
           <QueuePanel />
+          <Toaster />
         </Providers>
       </body>
     </html>

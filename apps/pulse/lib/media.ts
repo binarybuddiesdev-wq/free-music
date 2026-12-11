@@ -96,3 +96,10 @@ export function boundRange(header: string | null, chunk = 1024 * 1024): { start:
 export function parseQuality(value: string | null): 'high' | 'low' {
   return value === 'low' ? 'low' : 'high'
 }
+
+const VIDEO_HEIGHTS = [144, 240, 360, 480, 720, 1080, 1440, 2160]
+/** The `h` query value of a video stream request: a listed height, or the default when missing or invalid. */
+export function parseVideoHeight(value: string | null, fallback = 720): number {
+  const n = Number(value)
+  return VIDEO_HEIGHTS.includes(n) ? n : fallback
+}

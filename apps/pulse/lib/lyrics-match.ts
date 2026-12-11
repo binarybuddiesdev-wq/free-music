@@ -88,7 +88,7 @@ export function declaredLanguage(title: string): string | null {
 }
 
 const ARTIST_SEPARATORS = /\s*(?:,|&|;|\/|\s+and\s+|\s+x\s+|\s+with\s+|\s+feat\.?\s+|\s+ft\.?\s+)\s*/i
-const artistSet = (artist: string): Set<string> => new Set(artist.split(ARTIST_SEPARATORS).map(normalize).filter(Boolean))
+export const artistSet = (artist: string): Set<string> => new Set(artist.split(ARTIST_SEPARATORS).map(normalize).filter(Boolean))
 const sameSet = (a: Set<string>, b: Set<string>): boolean => a.size === b.size && [...a].every((x) => b.has(x))
 const isIndic = (s: Script): boolean => s !== 'latin'
 
@@ -107,6 +107,12 @@ const scriptsConflict = (a: Script | null, b: Script | null): boolean => a !== n
 
 export interface MatchOptions {
   expected: Script | null
+}
+
+/** True when two credit lines share at least one artist ("A, B" overlaps "B & C"). */
+export function artistsOverlap(a: string, b: string): boolean {
+  const left = artistSet(a)
+  return !left.size || [...artistSet(b)].some((x) => left.has(x))
 }
 
 /** True when the candidate can be this recording. */

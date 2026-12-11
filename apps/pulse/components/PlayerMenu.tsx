@@ -5,7 +5,7 @@ import { Popover } from '@/components/ui/Popover'
 import { Segmented } from '@/components/ui/Segmented'
 import { Slider } from '@/components/ui/Slider'
 import { SleepTimerPanel } from './SleepTimerPanel'
-import { SPEEDS } from '@/lib/settings'
+import { SPEEDS, VIDEO_HEIGHTS } from '@/lib/settings'
 import { usePlayer } from '@/stores/player'
 import { useSettings } from '@/stores/settings'
 
@@ -15,6 +15,8 @@ export function PlayerMenu({ direction = 'down' }: { direction?: 'up' | 'down' }
   const crossfade = useSettings((s) => s.crossfadeSeconds)
   const set = useSettings((s) => s.set)
   const sleeping = usePlayer((s) => s.sleep !== null)
+  const isVideo = usePlayer((s) => Boolean(s.queue[s.index]?.video))
+  const videoHeight = useSettings((s) => s.videoHeight)
   return (
     <Popover label="Playback options" direction={direction}
       trigger={({ open, toggle, id }) => (
@@ -29,6 +31,12 @@ export function PlayerMenu({ direction = 'down' }: { direction?: 'up' | 'down' }
       <div className="menu-section">
         <Slider label="Crossfade" min={0} max={12} value={crossfade} display={crossfade === 0 ? 'Off' : `${crossfade} s`} onChange={(v) => set('crossfadeSeconds', v)} />
       </div>
+      {isVideo && (
+        <div className="menu-section">
+          <div className="menu-title"><span>Video quality</span></div>
+          <Segmented label="Video quality" value={videoHeight} onChange={(v) => set('videoHeight', v)} options={[{ value: 0, label: 'Auto' }, ...VIDEO_HEIGHTS.map((h) => ({ value: h as number, label: `${h}p` }))]} />
+        </div>
+      )}
       <SleepTimerPanel />
       <Link href="/settings" className="menu-link" onClick={() => usePlayer.getState().setExpanded(false)}>Equalizer and more settings →</Link>
     </Popover>

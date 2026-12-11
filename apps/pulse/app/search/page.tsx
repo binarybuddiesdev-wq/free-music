@@ -12,11 +12,12 @@ function SearchView() {
   const router = useRouter()
   const params = useSearchParams()
   const q = params.get('q') ?? ''
+  const type = params.get('type') === 'video' ? 'video' : 'song'
   const [draft, setDraft] = useState(q)
   const [focused, setFocused] = useState(false)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data, loading, error, reload } = useApi<{ tracks: Track[] }>(q ? `/api/search?q=${encodeURIComponent(q)}` : null)
+  const { data, loading, error, reload } = useApi<{ tracks: Track[] }>(q ? `/api/search?q=${encodeURIComponent(q)}&type=${type}` : null)
 
   useEffect(() => { setDraft(q) }, [q])
   useEffect(() => { if (!q) inputRef.current?.focus() }, [q])
@@ -39,7 +40,7 @@ function SearchView() {
     const value = text.trim()
     setSuggestions([])
     inputRef.current?.blur()
-    router.push(value ? `/search?q=${encodeURIComponent(value)}` : '/search')
+    router.push(value ? `/search?q=${encodeURIComponent(value)}${type === 'video' ? '&type=video' : ''}` : '/search')
   }
 
   const tracks = data?.tracks ?? []
@@ -56,6 +57,13 @@ function SearchView() {
         )}
       </form>
 
+      {q && (
+        <div className="tabs" role="tablist" aria-label="Result type">
+          {(['song', 'video'] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={type === t} onClick={() => router.push(`/search?q=${encodeURIComponent(q)}${t === 'video' ? '&type=video' : ''}`)}>{t === 'song' ? 'Songs' : 'Videos'}</button>
+          ))}
+        </div>
+      )}
       {!q && (
         <div className="chips" aria-label="Try searching">
           {QUICK.map((s) => <button key={s} className="chip" onClick={() => submit(s)}>{s}</button>)}
@@ -63,7 +71,7 @@ function SearchView() {
       )}
       {loading && <div className="skeleton-list" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className="skeleton" />)}</div>}
       {error && <div className="notice">{error}. <button className="link-btn" onClick={reload}>Try again</button></div>}
-      {q && !loading && !error && tracks.length === 0 && <div className="notice">No songs found for “{q}”.</div>}
+      {q && !loading && !error && tracks.length === 0 && <div className="notice">No {type === 'video' ? 'videos' : 'songs'} found for “{q}”.</div>}
       {tracks.length > 0 && (
         <div className="list">
           <div className="list-actions">

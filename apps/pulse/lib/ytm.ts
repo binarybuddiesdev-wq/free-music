@@ -2,6 +2,7 @@ import 'server-only'
 import { Innertube } from 'youtubei.js'
 import type { AudioQuality, Lyrics, Shelf, StreamInfo, Track } from './types'
 import type { Card } from './ytm-types'
+import { pickCounterpart, songName } from './version-match'
 import { expectedScript, pickLyricsMatch, type Candidate, type Script, type WantedTrack } from './lyrics-match'
 import { cleanTitle, isMediaHost, parseLrc, secondsUntilExpiry, sharpCover } from './media'
 
@@ -82,13 +83,15 @@ function toTrack(item: RawItem, fallback?: { artists?: string; album?: string; c
     album: item.album?.name ?? fallback?.album ?? '',
     duration: dur,
     cover: bestThumb(item) || fallback?.cover || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    ...(item.item_type === 'video' ? { video: true } : {}),
   }
 }
 
-export async function searchTracks(query: string): Promise<Track[]> {
+export async function searchTracks(query: string, type: 'song' | 'video' = 'song'): Promise<Track[]> {
   const yt = await getClient()
-  const res = await yt.music.search(query, { type: 'song' })
-  const items = (res.songs?.contents ?? res.contents?.[0]?.contents ?? []) as unknown as RawItem[]
+  const res = await yt.music.search(query, { type })
+  const shelf = type === 'video' ? res.videos : res.songs
+  const items = (shelf?.contents ?? res.contents?.[0]?.contents ?? []) as unknown as RawItem[]
   const seen = new Set<string>()
   const tracks: Track[] = []
   for (const item of items) {
@@ -196,18 +199,47 @@ export async function upNext(videoId: string): Promise<Track[]> {
 // ── Streams ────────────────────────────────────────────────────────────────
 
 export type StreamQuality = Exclude<AudioQuality, 'auto'>
+export type StreamKind = 'audio' | 'video'
 interface ResolvedStream { url: string; mime: string; expiresAt: number; info: StreamInfo }
+interface StreamOptions { fresh?: boolean; quality?: StreamQuality; kind?: StreamKind; height?: number }
 const streamCache = new Map<string, ResolvedStream>()
 const inflight = new Map<string, Promise<ResolvedStream>>()
 const MAX_CACHED = 200
+/** Video height used when the viewer has not picked one. */
+export const DEFAULT_VIDEO_HEIGHT = 720
+
+interface FormatLike {
+  mime_type: string
+  has_video?: boolean
+  has_audio?: boolean
+  height?: number
+  fps?: number
+  bitrate: number
+  average_bitrate?: number
+  audio_sample_rate?: number
+  audio_channels?: number
+  loudness_db?: number
+}
+
+/** Video-only H.264 formats (they play in every browser), sorted by height. */
+function videoFormats<F extends FormatLike>(formats: F[]): F[] {
+  return formats.filter((f) => f.has_video && !f.has_audio && f.mime_type.includes('avc1') && f.height).sort((a, b) => (a.height ?? 0) - (b.height ?? 0))
+}
+
+/** The best format at or below `target`, or the smallest one when everything is taller. */
+export function pickVideoFormat<F extends FormatLike>(formats: F[], target: number): F | undefined {
+  const list = videoFormats(formats)
+  const fit = list.filter((f) => (f.height ?? 0) <= target)
+  return fit.length ? fit[fit.length - 1] : list[0]
+}
 
 /**
- * The visionOS InnerTube client returns plain, directly playable audio URLs that googlevideo serves in full at any
- * offset. Measured: the iOS and Android VR clients are cut off after about 1 MiB, and the web clients return no
- * URLs without proof-of-origin tokens. Concurrent requests for one id share a single lookup.
+ * The visionOS InnerTube client returns plain, directly playable URLs that googlevideo serves in full at any offset.
+ * Measured: the iOS and Android VR clients are cut off after about 1 MiB, and the web clients return no URLs without
+ * proof-of-origin tokens. Concurrent requests for one stream share a single lookup.
  */
-export async function resolveStream(videoId: string, { fresh = false, quality = 'high' }: { fresh?: boolean; quality?: StreamQuality } = {}): Promise<ResolvedStream> {
-  const key = `${videoId}:${quality}`
+export async function resolveStream(videoId: string, { fresh = false, quality = 'high', kind = 'audio', height = DEFAULT_VIDEO_HEIGHT }: StreamOptions = {}): Promise<ResolvedStream> {
+  const key = kind === 'video' ? `${videoId}:v${height}` : `${videoId}:${quality}`
   const hit = streamCache.get(key)
   if (!fresh && hit && hit.expiresAt > Date.now()) return hit
   const pending = inflight.get(key)
@@ -216,10 +248,14 @@ export async function resolveStream(videoId: string, { fresh = false, quality = 
   const job = (async () => {
     const yt = await getStreamClient()
     const info = await yt.getBasicInfo(videoId, { client: 'VISIONOS' })
-    const format = info.chooseFormat({ type: 'audio', quality: quality === 'low' ? 'bestefficiency' : 'best' })
+    const format = (kind === 'video'
+      ? pickVideoFormat(info.streaming_data?.adaptive_formats ?? [], height)
+      : info.chooseFormat({ type: 'audio', quality: quality === 'low' ? 'bestefficiency' : 'best' })) as (typeof info.streaming_data extends infer D ? D extends { adaptive_formats: (infer F)[] } ? F : never : never) | undefined
+    if (!format) throw new Error(kind === 'video' ? 'No video stream for this track' : 'No playable audio stream for this video')
     const url = await format.decipher(yt.session.player)
-    if (!url || !isMediaHost(url)) throw new Error('No playable audio stream for this video')
-    const mime = format.mime_type.split(';')[0] || 'audio/mp4'
+    if (!url || !isMediaHost(url)) throw new Error('No playable stream for this video')
+    const mime = format.mime_type.split(';')[0] || (kind === 'video' ? 'video/mp4' : 'audio/mp4')
+    const heights = kind === 'video' ? [...new Set(videoFormats(info.streaming_data?.adaptive_formats ?? []).map((f) => f.height as number))] : undefined
     const resolved: ResolvedStream = {
       url,
       mime,
@@ -232,6 +268,7 @@ export async function resolveStream(videoId: string, { fresh = false, quality = 
         channels: format.audio_channels ?? null,
         loudnessDb: typeof format.loudness_db === 'number' ? format.loudness_db : null,
         quality,
+        ...(kind === 'video' ? { heights, height: format.height } : {}),
       },
     }
     if (streamCache.size >= MAX_CACHED) streamCache.delete(streamCache.keys().next().value as string)
@@ -244,6 +281,27 @@ export async function resolveStream(videoId: string, { fresh = false, quality = 
 
 export function forgetStream(videoId: string): void {
   for (const key of [...streamCache.keys()]) if (key.startsWith(`${videoId}:`)) streamCache.delete(key)
+}
+
+// ── Song / video pairs ─────────────────────────────────────────────────────
+
+const counterpartCache = new Map<string, { track: Track | null; until: number }>()
+
+/**
+ * The other version of a track: a song's official video, or a video's album track. YouTube only publishes the pairing
+ * to signed-in sessions, so candidates come from a search and are accepted when title, artist and length agree.
+ */
+export async function counterpartOf(track: { id: string; title: string; artist: string; duration: number }, want: 'song' | 'video'): Promise<Track | null> {
+  const key = `${track.id}:${want}`
+  const hit = counterpartCache.get(key)
+  if (hit && hit.until > Date.now()) return hit.track
+  const name = songName(track.title, track.artist)
+  const hits = await searchTracks(`${name} ${track.artist.split(',')[0]}`.trim(), want)
+  const best = pickCounterpart({ title: track.title, artist: track.artist, duration: track.duration }, hits.filter((t) => t.id !== track.id).map((t) => ({ ...t, artist: t.artists })))
+  const found = best ? hits.find((t) => t.id === best.id) ?? null : null
+  if (counterpartCache.size > 500) counterpartCache.clear()
+  counterpartCache.set(key, { track: found, until: Date.now() + (found ? 3_600_000 : 600_000) })
+  return found
 }
 
 // ── Lyrics ─────────────────────────────────────────────────────────────────

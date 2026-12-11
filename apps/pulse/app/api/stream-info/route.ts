@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isVideoId, parseQuality } from '@/lib/media'
+import { isVideoId, parseQuality, parseVideoHeight } from '@/lib/media'
 import { limited, upstreamError } from '@/lib/guard'
 import { resolveStream } from '@/lib/ytm'
 
@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id')
   if (!isVideoId(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
   try {
-    const { info } = await resolveStream(id, { quality: parseQuality(req.nextUrl.searchParams.get('q')) })
+    const p = req.nextUrl.searchParams
+    const { info } = await resolveStream(id, { quality: parseQuality(p.get('q')), kind: p.get('kind') === 'video' ? 'video' : 'audio', height: parseVideoHeight(p.get('h')) })
     return NextResponse.json(info, { headers: { 'Cache-Control': 'private, max-age=300' } })
   } catch {
     return upstreamError('Stream information unavailable')

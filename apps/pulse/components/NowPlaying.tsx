@@ -4,6 +4,8 @@ import { ChevronDown, Heart, ListMusic, MessageSquareQuote } from 'lucide-react'
 import { Cover } from './Cover'
 import { Lyrics } from './Lyrics'
 import { Seekbar } from './Seekbar'
+import { VersionSwitch } from './VersionSwitch'
+import { VideoStage } from './VideoStage'
 import { PlayerMenu } from './PlayerMenu'
 import { StatsForNerds } from './StatsForNerds'
 import { Transport } from './Transport'
@@ -56,8 +58,11 @@ export function NowPlaying() {
       </header>
       <div className="np-body">
         <section className="np-player">
-          <div className="np-art" data-playing={playing}><Cover src={track.cover} /></div>
-          <div className="np-meta" key={track.id}>
+          {track.video
+            ? <div className="np-art is-video" data-playing={playing}><VideoStage key={`stage-${track.id}`} track={track} /></div>
+            : <div className="np-art" data-playing={playing}><Cover src={track.cover} /></div>}
+          <VersionSwitch key={`version-${track.id}`} track={track} />
+          <div className="np-meta" key={`meta-${track.id}`}>
             <div><b>{track.title}</b><i>{track.artists}</i></div>
             <button className={`glass-btn${liked ? ' is-liked' : ''}`} aria-label={liked ? 'Unlike' : 'Like'} aria-pressed={liked} onClick={() => useLibrary.getState().toggleLike(track)}><Heart size={20} fill={liked ? 'currentColor' : 'none'} /></button>
           </div>

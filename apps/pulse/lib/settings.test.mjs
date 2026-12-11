@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sanitizeSettings, resolveQuality, DEFAULT_SETTINGS } from './settings.ts'
+import { sanitizeSettings, resolveQuality, resolveVideoHeight, DEFAULT_SETTINGS } from './settings.ts'
 
 test('sanitizeSettings returns defaults for missing or hostile input', () => {
   assert.deepEqual(sanitizeSettings(undefined), DEFAULT_SETTINGS)
@@ -31,4 +31,12 @@ test('resolveQuality honours explicit choices and downgrades auto on slow or dat
   assert.equal(resolveQuality('auto', { saveData: true }), 'low')
   assert.equal(resolveQuality('auto', { effectiveType: '3g' }), 'low')
   assert.equal(resolveQuality('auto', { effectiveType: '4g' }), 'high')
+})
+
+test('video height accepts only listed values and resolves automatic by connection', () => {
+  assert.equal(sanitizeSettings({ videoHeight: 1080 }).videoHeight, 1080)
+  assert.equal(sanitizeSettings({ videoHeight: 999 }).videoHeight, 0)
+  assert.equal(resolveVideoHeight(480, { saveData: true }), 480)
+  assert.equal(resolveVideoHeight(0, { saveData: true }), 360)
+  assert.equal(resolveVideoHeight(0, undefined), 720)
 })
