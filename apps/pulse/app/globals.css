@@ -178,7 +178,11 @@ ol, ul { list-style: none; }
 @keyframes np-out { to { opacity: 0; transform: translateY(30px); } }
 .np-bg { position: absolute; inset: 0; overflow: hidden; animation: fade .8s ease; }
 .np-bg img { position: absolute; width: 150%; height: 150%; left: -25%; top: -25%; object-fit: cover; filter: blur(70px) saturate(2) brightness(.7); animation: drift 40s ease-in-out infinite alternate; }
+.np-bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(120% 80% at 20% 10%, rgb(var(--tint, 139 108 255) / .55), transparent 70%); mix-blend-mode: soft-light; transition: background .8s ease; }
 .np-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8, 8, 16, .25), rgba(8, 8, 16, .65)); }
+.np .seek-fill { background: linear-gradient(90deg, rgb(var(--tint, 139 108 255)), #fff); }
+:root[data-motion="reduced"] .np-bg img { animation: none; }
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 @keyframes drift { from { transform: scale(1) rotate(0deg); } to { transform: scale(1.15) rotate(6deg) translate(2%, 3%); } }
 @keyframes fade { from { opacity: 0; } }
 .np-top { position: absolute; z-index: 3; inset: 18px 22px auto; display: flex; justify-content: space-between; }
@@ -199,7 +203,7 @@ ol, ul { list-style: none; }
 .lyrics { height: 100%; overflow-y: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
 .lyrics::-webkit-scrollbar { display: none; }
 .lyrics-pad { height: 30vh; }
-.lyric { display: block; width: 100%; text-align: left; padding: 9px 0; font-size: clamp(1.5rem, 1rem + 1.7vw, 2.6rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: #fff; opacity: .3; filter: blur(.7px); transform-origin: left center; transition: opacity .4s ease, filter .4s ease, transform .5s var(--ease); }
+.lyric { display: block; width: 100%; text-align: left; padding: 9px 0; font-size: clamp(1.5rem, 1rem + 1.7vw, 2.6rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: #fff; opacity: .3; filter: blur(calc(var(--d, 1) * .9px)); transform-origin: left center; transition: opacity .4s ease, filter .4s ease, transform .5s var(--ease); }
 button.lyric:hover { opacity: .7; filter: none; }
 .lyric.is-active { opacity: 1; filter: none; transform: scale(1.03); }
 .lyric.plain { opacity: .85; filter: none; font-size: 1.375rem; font-weight: 600; padding: 3px 0; }

@@ -63,3 +63,37 @@ test('hostile backup content is cleaned: bad tracks dropped, duplicates merged, 
   assert.equal(parsed.data.settings.crossfadeSeconds, 12)
   assert.equal(parsed.data.settings.speed, 1)
 })
+
+import { indexAfterMove, pushSearch, sortTracks } from './playlists.ts'
+
+test('the playing index follows the song when the queue is reordered', () => {
+  const run = (list, current, from, to) => {
+    const id = list[current]
+    const next = move(list, from, to)
+    assert.equal(next[indexAfterMove(current, from, to, list.length)], id)
+  }
+  for (let current = 0; current < 5; current++) for (let from = 0; from < 5; from++) for (const to of [0, 1, 2, 3, 4, 99]) run(['a', 'b', 'c', 'd', 'e'], current, from, to)
+})
+
+test('sorting and search history', () => {
+  const l = [{ title: 'b', artists: 'Z', duration: 3 }, { title: 'A', artists: 'Y', duration: 1 }, { title: 'á', artists: 'Y', duration: 2 }]
+  assert.deepEqual(sortTracks(l, 'title').map((t) => t.title), ['A', 'á', 'b'])
+  assert.deepEqual(sortTracks(l, 'duration').map((t) => t.duration), [1, 2, 3])
+  assert.deepEqual(sortTracks(l, 'added'), l)
+  assert.deepEqual(pushSearch(['a', 'B'], 'b'), ['b', 'a'])
+  assert.deepEqual(pushSearch(['a'], '   '), ['a'])
+  assert.equal(pushSearch(Array.from({ length: 20 }, (_, i) => `q${i}`), 'new').length, 12)
+})
+
+import { clampOffset, formatOffset, lineDistance } from './lyrics-offset.ts'
+test('lyrics offset helpers', () => {
+  assert.equal(clampOffset(0.3), 0.25)
+  assert.equal(clampOffset(99), 10)
+  assert.equal(clampOffset(-99), -10)
+  assert.equal(clampOffset(NaN), 0)
+  assert.equal(Object.is(clampOffset(-0.01), 0), true)
+  assert.equal(formatOffset(0), 'In sync')
+  assert.equal(formatOffset(-1.25), '−1.25s')
+  assert.equal(lineDistance(9, 2), 4)
+  assert.equal(lineDistance(3, -1), 0)
+})

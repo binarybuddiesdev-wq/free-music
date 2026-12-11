@@ -4,6 +4,7 @@ import type { Track } from '@/lib/types'
 import { appendUnique, nextIndex, previousAction, type RepeatMode } from '@/lib/queue'
 import type { SleepTimer } from '@/lib/sleep'
 import type { StreamInfo } from '@/lib/types'
+import { indexAfterMove, move } from '@/lib/playlists'
 
 interface PlayerState {
   queue: Track[]
@@ -33,6 +34,9 @@ interface PlayerState {
   enqueue: (track: Track) => void
   playNext: (track: Track) => void
   removeAt: (index: number) => void
+  moveInQueue: (from: number, to: number) => void
+  /** Drops everything after the playing track. */
+  clearUpcoming: () => void
   jumpTo: (index: number) => void
   extend: (tracks: Track[]) => void
   toggleShuffle: () => void
@@ -132,6 +136,9 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       if (index === s.index || index < 0 || index >= s.queue.length) return s
       return { queue: s.queue.filter((_, i) => i !== index), index: index < s.index ? s.index - 1 : s.index }
     }),
+  moveInQueue: (from, to) =>
+    set((s) => (from < 0 || from >= s.queue.length || from === to ? s : { queue: move(s.queue, from, to), index: indexAfterMove(s.index, from, to, s.queue.length) })),
+  clearUpcoming: () => set((s) => (s.index < 0 ? s : { queue: s.queue.slice(0, s.index + 1) })),
   jumpTo: (index) => set((s) => (index < 0 || index >= s.queue.length ? s : { index, wantsPlay: true, error: null, progress: 0, duration: s.queue[index].duration })),
   extend: (tracks) => set((s) => ({ queue: appendUnique(s.queue, tracks) })),
   toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),

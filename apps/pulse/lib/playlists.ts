@@ -59,3 +59,32 @@ export function formatTotal(seconds: number): string {
 
 /** "1 song", "3 songs". */
 export const songCount = (n: number): string => `${n} ${n === 1 ? 'song' : 'songs'}`
+
+/** Where the playing item ends up after `move(list, from, to)`. */
+export function indexAfterMove(current: number, from: number, to: number, length: number): number {
+  const target = Math.max(0, Math.min(length - 1, to))
+  if (current === from) return target
+  if (from < current && target >= current) return current - 1
+  if (from > current && target <= current) return current + 1
+  return current
+}
+
+export type SortMode = 'added' | 'title' | 'artist' | 'duration'
+
+/** A sorted copy; "added" keeps the list as given. Titles compare without regard to case or accents. */
+export function sortTracks<T extends { title: string; artists: string; duration: number }>(list: readonly T[], mode: SortMode): T[] {
+  const text = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'base' })
+  const out = [...list]
+  if (mode === 'title') out.sort((a, b) => text(a.title, b.title))
+  else if (mode === 'artist') out.sort((a, b) => text(a.artists, b.artists) || text(a.title, b.title))
+  else if (mode === 'duration') out.sort((a, b) => a.duration - b.duration)
+  return out
+}
+
+const MAX_SEARCHES = 12
+/** Puts `query` first, without duplicates (ignoring case), capped. Blank queries change nothing. */
+export function pushSearch(history: readonly string[], query: string): string[] {
+  const q = query.replace(/\s+/g, ' ').trim().slice(0, 100)
+  if (!q) return [...history]
+  return [q, ...history.filter((h) => h.toLowerCase() !== q.toLowerCase())].slice(0, MAX_SEARCHES)
+}

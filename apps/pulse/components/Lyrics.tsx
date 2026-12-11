@@ -2,6 +2,9 @@
 import { useEffect, useRef } from 'react'
 import { currentTrack, usePlayer } from '@/stores/player'
 import { activeLineIndex } from '@/lib/media'
+import { Minus, Plus } from 'lucide-react'
+import { clampOffset, formatOffset, lineDistance, OFFSET_STEP } from '@/lib/lyrics-offset'
+import { useLyricsOffset } from '@/stores/lyrics-offset'
 import { useApi } from '@/lib/use-api'
 import type { Lyrics as LyricsData } from '@/lib/types'
 
@@ -12,7 +15,8 @@ export function Lyrics() {
   const { data, loading, error, reload } = useApi<{ lyrics: LyricsData | null }>(url)
   const lyrics = data?.lyrics ?? null
   const lines = lyrics?.lines ?? []
-  const active = usePlayer((s) => (lyrics?.synced ? activeLineIndex(lines, s.progress + 0.15) : -1))
+  const offset = useLyricsOffset((s) => (track ? s.offsets[track.id] ?? 0 : 0))
+  const active = usePlayer((s) => (lyrics?.synced ? activeLineIndex(lines, s.progress + 0.15 + offset) : -1))
   const activeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -33,6 +37,7 @@ export function Lyrics() {
             key={i}
             ref={i === active ? activeRef : undefined}
             className={`lyric${i === active ? ' is-active' : i < active ? ' is-past' : ''}`}
+            style={{ '--d': lineDistance(i, active) } as React.CSSProperties}
             onClick={() => usePlayer.getState().seek(line.time)}
           >
             {line.text || '♪'}
@@ -42,6 +47,13 @@ export function Lyrics() {
         ),
       )}
       <div className="lyrics-source">Lyrics · {lyrics.source}</div>
+      {lyrics.synced && (
+        <div className="lyrics-offset" role="group" aria-label="Lyrics timing">
+          <button className="icon-btn" aria-label="Show lyrics earlier" onClick={() => useLyricsOffset.getState().set(track.id, clampOffset(offset - OFFSET_STEP))}><Minus size={16} /></button>
+          <button className="link-btn" onClick={() => useLyricsOffset.getState().set(track.id, 0)} disabled={offset === 0}>{formatOffset(offset)}</button>
+          <button className="icon-btn" aria-label="Show lyrics later" onClick={() => useLyricsOffset.getState().set(track.id, clampOffset(offset + OFFSET_STEP))}><Plus size={16} /></button>
+        </div>
+      )}
       <div className="lyrics-pad" />
     </div>
   )

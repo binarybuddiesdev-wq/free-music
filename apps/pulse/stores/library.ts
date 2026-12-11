@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { LibraryData } from '@/lib/library-backup'
-import { addUnique, cleanName, move, removeAt, uniqueName, type Playlist } from '@/lib/playlists'
+import { addUnique, cleanName, move, pushSearch, removeAt, uniqueName, type Playlist } from '@/lib/playlists'
 import { sanitizeTrack } from '@/lib/track'
 import type { Track } from '@/lib/types'
 
@@ -13,6 +13,9 @@ interface LibraryState {
   /** Most recently played first. */
   recent: Track[]
   playlists: Playlist[]
+  searches: string[]
+  addSearch: (query: string) => void
+  clearSearches: () => void
   toggleLike: (track: Track) => void
   remember: (track: Track) => void
   clearRecent: () => void
@@ -37,6 +40,9 @@ export const useLibrary = create<LibraryState>()(
       liked: {},
       recent: [],
       playlists: [],
+      searches: [],
+      addSearch: (query) => set((s) => ({ searches: pushSearch(s.searches, query) })),
+      clearSearches: () => set({ searches: [] }),
       toggleLike: (track) =>
         set((s) => {
           const liked = { ...s.liked }
@@ -75,7 +81,7 @@ export const useLibrary = create<LibraryState>()(
         const playlists: Playlist[] = Array.isArray(p.playlists)
           ? (p.playlists as Partial<Playlist>[]).filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string').map((x) => ({ id: x.id as string, name: cleanName(x.name as string), tracks: tracks(x.tracks), createdAt: Number(x.createdAt) || 0, updatedAt: Number(x.updatedAt) || 0 }))
           : []
-        return { ...current, liked: Object.fromEntries(liked.map((t) => [t.id, t])), recent: tracks(p.recent).slice(0, MAX_HISTORY), playlists }
+        return { ...current, liked: Object.fromEntries(liked.map((t) => [t.id, t])), recent: tracks(p.recent).slice(0, MAX_HISTORY), playlists, searches: Array.isArray(p.searches) ? p.searches.filter((q): q is string => typeof q === 'string').slice(0, 12) : [] }
       },
     },
   ),

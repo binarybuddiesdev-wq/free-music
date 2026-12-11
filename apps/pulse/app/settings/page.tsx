@@ -46,6 +46,7 @@ export default function SettingsPage() {
       <section className="panel" aria-labelledby="h-look">
         <h2 id="h-look">Appearance</h2>
         <Switch label="Colours from artwork" description="Tint the player with colours taken from the current cover" checked={s.artworkTheme} onChange={(v) => s.set('artworkTheme', v)} />
+        <Switch label="Reduce motion" description="Stop the drifting backdrop and soften animations" checked={s.reduceMotion} onChange={(v) => s.set('reduceMotion', v)} />
         <Switch label="Stats for nerds" description="Show codec, bitrate and sample rate in Now Playing" checked={s.statsForNerds} onChange={(v) => s.set('statsForNerds', v)} />
       </section>
 

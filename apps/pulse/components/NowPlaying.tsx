@@ -4,6 +4,8 @@ import { ChevronDown, Heart, ListMusic, MessageSquareQuote } from 'lucide-react'
 import { Cover } from './Cover'
 import { Lyrics } from './Lyrics'
 import { Seekbar } from './Seekbar'
+import { useArtworkTint } from './useArtworkTint'
+import { useSettings } from '@/stores/settings'
 import { VersionSwitch } from './VersionSwitch'
 import { VideoStage } from './VideoStage'
 import { PlayerMenu } from './PlayerMenu'
@@ -26,6 +28,7 @@ export function NowPlaying() {
   const [lyricsOnly, setLyricsOnly] = useState(false)
   const [visible, setVisible] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const tintEnabled = useSettings((s) => s.artworkTheme)
 
   // Mount while open, and stay mounted for the exit animation
   useEffect(() => {
@@ -41,6 +44,8 @@ export function NowPlaying() {
     rootRef.current?.focus()
     return () => { document.body.style.overflow = previous }
   }, [expanded, visible])
+
+  useArtworkTint(rootRef, track?.cover, tintEnabled, visible)
 
   if (!track || !visible) return null
   return (

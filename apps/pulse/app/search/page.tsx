@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 import { TrackRow } from '@/components/TrackRow'
+import { useLibrary } from '@/stores/library'
 import { useApi } from '@/lib/use-api'
 import type { Track } from '@/lib/types'
 
@@ -16,6 +17,7 @@ function SearchView() {
   const [draft, setDraft] = useState(q)
   const [focused, setFocused] = useState(false)
   const [suggestions, setSuggestions] = useState<string[]>([])
+  const searches = useLibrary((st) => st.searches)
   const inputRef = useRef<HTMLInputElement>(null)
   const { data, loading, error, reload } = useApi<{ tracks: Track[] }>(q ? `/api/search?q=${encodeURIComponent(q)}&type=${type}` : null)
 
@@ -38,6 +40,7 @@ function SearchView() {
 
   const submit = (text: string) => {
     const value = text.trim()
+    useLibrary.getState().addSearch(value)
     setSuggestions([])
     inputRef.current?.blur()
     router.push(value ? `/search?q=${encodeURIComponent(value)}${type === 'video' ? '&type=video' : ''}` : '/search')
@@ -63,6 +66,12 @@ function SearchView() {
             <button key={t} role="tab" aria-selected={type === t} onClick={() => router.push(`/search?q=${encodeURIComponent(q)}${t === 'video' ? '&type=video' : ''}`)}>{t === 'song' ? 'Songs' : 'Videos'}</button>
           ))}
         </div>
+      )}
+      {!q && searches.length > 0 && (
+        <section className="recent-searches" aria-label="Recent searches">
+          <header><h2>Recent</h2><button className="link-btn" onClick={() => useLibrary.getState().clearSearches()}>Clear</button></header>
+          <div className="chips">{searches.map((x) => <button key={x} className="chip" onClick={() => submit(x)}>{x}</button>)}</div>
+        </section>
       )}
       {!q && (
         <div className="chips" aria-label="Try searching">

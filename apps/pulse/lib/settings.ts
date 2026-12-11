@@ -14,6 +14,8 @@ export interface Settings {
   videoHeight: number
   /** Tint the app with colours taken from the current artwork. */
   artworkTheme: boolean
+  /** Turn off decorative motion (drifting backdrop, fades, scaling) on top of the system setting. */
+  reduceMotion: boolean
   /** Show codec, bitrate and sample rate on the Now Playing screen. */
   statsForNerds: boolean
 }
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   normalizeVolume: true,
   videoHeight: 0,
   artworkTheme: true,
+  reduceMotion: false,
   statsForNerds: false,
 }
 
@@ -55,6 +58,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     normalizeVolume: bool(r.normalizeVolume, d.normalizeVolume),
     videoHeight: (VIDEO_HEIGHTS as readonly number[]).includes(r.videoHeight as number) ? (r.videoHeight as number) : 0,
     artworkTheme: bool(r.artworkTheme, d.artworkTheme),
+    reduceMotion: bool(r.reduceMotion, d.reduceMotion),
     statsForNerds: bool(r.statsForNerds, d.statsForNerds),
   }
 }
