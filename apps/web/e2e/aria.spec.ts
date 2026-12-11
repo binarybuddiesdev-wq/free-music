@@ -96,4 +96,25 @@ test.describe('Aria interface', () => {
     await page.goto('/')
     await expect(page.getByRole('slider', { name: 'Volume' })).toHaveCount(0)
   })
+
+  test('the song context menu opens at the pointer (no ancestor re-parents fixed positioning)', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'right-click is a desktop gesture')
+    await page.addInitScript(() => {
+      const song = { id: 'e2e-liked', title: 'Liked One', artist: 'Someone', album: 'A', duration: 180, image: '', downloadUrl: '', language: 'telugu' }
+      localStorage.setItem('ytm-library', JSON.stringify({ state: { likedSongs: { [song.id]: song }, playlists: {}, history: [] }, version: 0 }))
+    })
+    await page.goto('/library?tab=liked')
+    const row = page.locator('.cv-row').first()
+    await expect(row).toBeVisible()
+    const box = await row.boundingBox()
+    if (!box) throw new Error('row has no box')
+    const at = { x: box.x + 200, y: box.y + 20 }
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    const m = await menu.boundingBox()
+    if (!m) throw new Error('menu has no box')
+    expect(Math.abs(m.x - at.x)).toBeLessThan(24)
+    expect(Math.abs(m.y - at.y)).toBeLessThan(24)
+  })
 })

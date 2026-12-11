@@ -403,7 +403,8 @@ button:not(:disabled):active, [role='button']:active, [role='menuitem']:active, 
 html[data-theme="light"] .app-tip { --tip-bg: rgba(29, 29, 31, .94); }
 
 /* ── Page transitions (app/template.tsx) ── */
-.page-enter { animation: page-in .32s var(--ease-out) both; }
+/* backwards, not both: a held end state keeps a transform on the wrapper, which re-parents every position:fixed menu inside it */
+.page-enter { animation: page-in .32s var(--ease-out) backwards; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .page-enter { animation: none; }
@@ -413,3 +414,11 @@ html[data-theme="light"] .app-tip { --tip-bg: rgba(29, 29, 31, .94); }
 /* Queue: button that grows the mounted window */
 .queue-more { width: 100%; margin: 6px 0; padding: 10px; border: 0; border-radius: 10px; background: var(--panel-bg); color: var(--text-secondary); font-size: .8125rem; cursor: pointer; transition: background-color .15s, color .15s; }
 .queue-more:hover { background: var(--border); color: var(--text-primary); }
+
+/* Page action buttons (Play all, Shuffle, Download all, Delete…): one definition shared by every page */
+.act-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 20px; border-radius: 20px; border: 1px solid transparent; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.act-btn:disabled { cursor: wait; opacity: .7; }
+.act-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+.act-secondary { background: transparent; color: var(--text-primary); border-color: var(--border); }
+.act-tonal { background: var(--panel-bg); color: var(--text-primary); }
+.act-danger { background: transparent; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }

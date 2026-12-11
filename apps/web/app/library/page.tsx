@@ -59,7 +59,7 @@ function SongRow({ song, queue, index, onContextMenu }: { song: Song; queue: Son
           </svg>
         ) : index + 1}
       </div>
-      <div style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
+      <div className="cv-art" style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
         {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -97,7 +97,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
           <>
             <button
               onClick={() => playSong(playlist.songs[0], playlist.songs, 0)}
-              style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              className="act-btn act-primary"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
               Play all
@@ -107,7 +107,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
                 const shuffled = fisherYates(playlist.songs)
                 playSong(shuffled[0], shuffled, 0)
               }}
-              style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              className="act-btn act-secondary"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
               Shuffle
@@ -116,7 +116,7 @@ function PlaylistView({ playlist, onBack }: { playlist: Playlist; onBack: () => 
         )}
         <button
           onClick={() => { deletePlaylist(playlist.id); onBack() }}
-          style={{ background: 'none', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '7px 14px', fontSize: '0.8125rem', cursor: 'pointer' }}
+          className="act-btn act-secondary"
         >
           Delete
         </button>
@@ -285,7 +285,7 @@ function LibraryContent() {
               <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button
                   onClick={() => playSong(liked[0], liked, 0)}
-                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  className="act-btn act-primary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -295,7 +295,7 @@ function LibraryContent() {
                     const shuffled = fisherYates(liked)
                     playSong(shuffled[0], shuffled, 0)
                   }}
-                  style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  className="act-btn act-secondary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
@@ -330,7 +330,7 @@ function LibraryContent() {
                 <span style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>{displayHistory.length} songs</span>
                 <button
                   onClick={() => playSong(displayHistory[0], displayHistory, 0)}
-                  style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: 'none', borderRadius: 20, padding: '6px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+                  className="act-btn act-tonal"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M8 5v14l11-7z" /></svg>
                   Play recent
@@ -356,7 +356,7 @@ function LibraryContent() {
                 const name = prompt('Playlist name:')
                 if (name?.trim()) createPlaylist(name.trim())
               }}
-              style={{ background: 'var(--panel-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '7px 16px', fontSize: '0.8125rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              className="act-btn act-secondary"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
               New playlist
@@ -425,19 +425,7 @@ function LibraryContent() {
                       const queueSongs = downloads.map(recordToSong)
                       playSong(queueSongs[0], queueSongs, 0)
                     }}
-                    style={{
-                      background: 'var(--accent)',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: 20,
-                      padding: '8px 20px',
-                      fontSize: '0.8125rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
+                    className="act-btn act-primary"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                     Play all
@@ -448,19 +436,7 @@ function LibraryContent() {
                       const shuffled = fisherYates(queueSongs)
                       playSong(shuffled[0], shuffled, 0)
                     }}
-                    style={{
-                      background: 'transparent',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 20,
-                      padding: '8px 16px',
-                      fontSize: '0.8125rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
+                    className="act-btn act-secondary"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                     Shuffle
@@ -478,19 +454,7 @@ function LibraryContent() {
                       showToast('All downloaded songs cleared')
                     }
                   }}
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-secondary)',
-                    borderRadius: 20,
-                    padding: '6px 14px',
-                    fontSize: '0.75rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                  className="hover-accent"
+                  className="hover-accent act-btn act-secondary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
                     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>

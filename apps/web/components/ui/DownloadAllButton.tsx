@@ -37,9 +37,9 @@ export function DownloadAllButton({ songs }: { songs: Song[] }) {
   return (
     <button
       onClick={running ? () => controllerRef.current?.abort() : start}
-      className="hover-bg"
+      className="hover-bg act-btn act-secondary"
       aria-label={running ? 'Cancel downloads' : 'Download all for offline'}
-      style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 16px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+      
     >
       <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg>
       {running ? `Downloading ${progress.done}/${progress.total} — Cancel` : 'Download all'}

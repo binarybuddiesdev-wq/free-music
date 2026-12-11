@@ -94,15 +94,7 @@ export default function ArtistDetailPage() {
           <div style={{ fontSize: '1.125rem', marginBottom: 12 }}>Artist not found or failed to load.</div>
           <button
             onClick={() => refetch()}
-            style={{
-              background: 'var(--panel-bg)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border)',
-              borderRadius: 20,
-              padding: '8px 24px',
-              fontSize: '0.8125rem',
-              cursor: 'pointer',
-            }}
+            className="act-btn act-secondary"
           >
             Retry
           </button>
@@ -149,20 +141,7 @@ export default function ArtistDetailPage() {
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 <button
                   onClick={() => handlePlayAll(0)}
-                  style={{
-                    background: 'var(--accent)',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 24,
-                    padding: '10px 24px',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    boxShadow: '0 4px 12px rgba(255,0,0,0.3)',
-                  }}
+                  className="act-btn act-primary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
                     <path d="M8 5v14l11-7z" />
@@ -172,19 +151,7 @@ export default function ArtistDetailPage() {
 
                 <button
                   onClick={handleShuffle}
-                  style={{
-                    background: 'var(--panel-bg)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 24,
-                    padding: '10px 20px',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
+                  className="act-btn act-secondary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
                     <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />

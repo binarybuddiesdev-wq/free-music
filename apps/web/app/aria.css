@@ -264,7 +264,6 @@ html[data-ui="aria"] .chip {
   font-weight: 500 !important;
 }
 html[data-ui="aria"] .chip[aria-pressed="true"] { background: var(--text-primary) !important; color: var(--bg-base) !important; }
-html[data-ui="aria"] [style*="background: var(--accent)"]:not([role="switch"]) { color: #fff; }
 html[data-ui="aria"] .cv-row, html[data-ui="aria"] .qp-grid > div { border-radius: 8px !important; }
 html[data-ui="aria"] .menu-surface,
 html[data-ui="aria"] .queue-drawer {
@@ -363,7 +362,7 @@ html[data-ui="aria"][data-ar-side="closed"] .ar-topbar { padding-left: 60px; }
 @keyframes ar-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .ar-home > * { animation: ar-fade .4s var(--ease-out) both; }
-.ar-rail > *, .ar-picks > * { animation: ar-rise .55s var(--ease-out) both; }
+.ar-rail > *, .ar-picks > * { animation: ar-rise .55s var(--ease-out) backwards; }
 .ar-rail > :nth-child(2), .ar-picks > :nth-child(2) { animation-delay: 40ms; }
 .ar-rail > :nth-child(3), .ar-picks > :nth-child(3) { animation-delay: 80ms; }
 .ar-rail > :nth-child(4) { animation-delay: 120ms; }
@@ -432,16 +431,9 @@ html[data-ui="aria"] .search-heading { text-transform: none !important; letter-s
 /* The older song rows (Library, album, artist, playlist pages) take the same row look */
 html[data-ui="aria"] .cv-row { border-radius: 8px !important; border-bottom: 1px solid var(--border); padding-top: 7px !important; padding-bottom: 7px !important; transition: background-color .1s; }
 html[data-ui="aria"] .cv-row:hover { border-bottom-color: transparent; }
-html[data-ui="aria"] .cv-row [style*="border-radius: 3px"] { border-radius: 6px !important; width: 44px !important; height: 44px !important; }
+html[data-ui="aria"] .cv-art { border-radius: 6px !important; width: 44px !important; height: 44px !important; }
 
-/* Pills on Library / Search / Explore */
-html[data-ui="aria"] button[style*="border-radius: 20px"] { font-weight: 500; }
 
-/* Detail pages: a red Play, a grey Shuffle */
-html[data-ui="aria"] button[style*="background: var(--accent)"][style*="border-radius: 24px"],
-html[data-ui="aria"] button[style*="background: var(--accent)"][style*="border-radius: 20px"] { border-radius: 10px !important; box-shadow: none; transition: filter .15s, transform .12s var(--ease-out); }
-html[data-ui="aria"] button[style*="background: var(--accent)"]:hover { filter: brightness(1.08); }
-html[data-ui="aria"] button[style*="border-radius: 24px"]:not([style*="background: var(--accent)"]) { border: 0 !important; border-radius: 10px !important; background: var(--panel-bg) !important; color: var(--accent) !important; }
 
 /* Sliders: a thin track with a round thumb, everywhere (volume, crossfade, equaliser) */
 html[data-ui="aria"] input[type="range"] { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; }
@@ -452,9 +444,6 @@ html[data-ui="aria"] input[type="range"]::-webkit-slider-thumb { -webkit-appeara
 html[data-ui="aria"] input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--text-primary); border: 0; }
 html[data-ui="aria"] input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.25); }
 
-/* Outlined action pills (Shuffle, Download all, Delete…) become soft grey buttons with red text, as in the Music app */
-html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(--border)"] { border: 0 !important; border-radius: 10px !important; background: var(--panel-bg) !important; color: var(--accent) !important; font-weight: 600 !important; transition: background-color .15s; }
-html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(--border)"]:hover { background: var(--select) !important; }
 
 /* ══ Now Playing (AriaNowPlaying) ═════════════════════════════════════════════ */
 .an-root {
@@ -514,10 +503,11 @@ html[data-ui="aria"] button[style*="border-radius: 20px"][style*="1px solid var(
 /* Lyrics: large, left-aligned, the current line bright and the rest receding */
 .an-right { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .an-lyrics > div { height: 100%; }
-.an-lyrics [style*="text-align: center"] { text-align: left !important; font-size: clamp(1.625rem, 1.1rem + 1.8vw, 2.75rem) !important; font-weight: 700 !important; line-height: 1.22 !important; letter-spacing: -.025em !important; padding: 10px 0 !important; opacity: .34 !important; transform-origin: left center; transition: opacity .35s ease, transform .35s var(--ease-out), filter .35s ease !important; filter: blur(.6px); }
-.an-lyrics [style*="text-align: center"][style*="font-weight: 700"] { opacity: 1 !important; filter: none; }
-.an-lyrics [style*="text-align: center"]:hover { opacity: .75 !important; filter: none; }
-.an-lyrics [style*="overflow-y: auto"] { padding: 18vh 12px 30vh 0 !important; }
+.an-lyrics .lyr-line { text-align: left !important; font-size: clamp(1.625rem, 1.1rem + 1.8vw, 2.75rem) !important; font-weight: 700 !important; line-height: 1.22 !important; letter-spacing: -.025em !important; padding: 10px 0 !important; opacity: .34 !important; transform-origin: left center; transition: opacity .35s ease, filter .35s ease !important; filter: blur(.6px); }
+.an-lyrics .lyr-line.is-active { opacity: 1 !important; filter: none; }
+.an-lyrics .lyr-line:hover { opacity: .75 !important; filter: none; }
+.an-lyrics .lyr-plain { text-align: left !important; font-size: 1.5rem !important; font-weight: 600; }
+.an-lyrics .lyr-scroll { padding: 18vh 12px 30vh 0 !important; }
 .an-lyrics button { background: rgba(255, 255, 255, .16) !important; border: 0 !important; color: #fff !important; border-radius: 999px !important; }
 
 @media (max-width: 899px) {
@@ -540,3 +530,16 @@ html[data-ui="aria"] .queue-drawer { z-index: 60 !important; }
 /* Browse: Apple-style section titles (no emoji, large, bold) */
 html[data-ui="aria"] .explore-heading { font-size: 1.375rem !important; font-weight: 700 !important; letter-spacing: -.02em; margin-bottom: 12px !important; }
 html[data-ui="aria"] .explore-emoji { display: none; }
+
+/* Apple Music buttons: a red Play, soft grey secondary actions with red text */
+html[data-ui="aria"] .act-btn { border: 0; border-radius: 10px; font-weight: 600; transition: filter .15s, background-color .15s, transform .12s var(--ease-out); }
+html[data-ui="aria"] .act-btn:active { transform: scale(.96); }
+html[data-ui="aria"] .act-primary { background: var(--accent); color: #fff; box-shadow: none; }
+html[data-ui="aria"] .act-primary:hover { filter: brightness(1.08); }
+html[data-ui="aria"] .act-secondary, html[data-ui="aria"] .act-tonal { background: var(--panel-bg); color: var(--accent); }
+html[data-ui="aria"] .act-secondary:hover, html[data-ui="aria"] .act-tonal:hover { background: var(--select); }
+html[data-ui="aria"] .act-danger { background: var(--panel-bg); color: var(--accent); }
+
+/* Featured playlist header: large cover, no inline back arrow (the sidebar and browser handle navigation) */
+html[data-ui="aria"] .pl-back { display: none; }
+html[data-ui="aria"] .pl-cover { width: 220px !important; height: 220px !important; border-radius: 10px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, .25); }

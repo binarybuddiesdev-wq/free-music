@@ -208,7 +208,8 @@ export function QueueDrawer() {
           {activeQueue.length > 0 && (
             <button
               onClick={() => { setQueue([], 0) }}
-              style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 20, padding: '6px 12px', fontSize: '0.75rem', cursor: 'pointer' }}
+              className="act-btn act-secondary"
+              style={{ padding: '6px 12px', fontSize: '0.75rem' }}
             >
               Clear
             </button>

@@ -80,7 +80,7 @@ function SortablePlaylistItem({
           ) : index + 1}
         </div>
 
-        <div style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
+        <div className="cv-art" style={{ position: 'relative', width: 40, height: 40, borderRadius: 3, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0 }}>
           {song.image && <FadeImage src={sizedImage(song.image, 150)} alt={song.title} fill sizes="40px" style={{ objectFit: 'cover' }} unoptimized />}
         </div>
 
@@ -180,12 +180,14 @@ function PlaylistContent() {
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24, marginBottom: 28, flexWrap: 'wrap' }}>
             <button
               onClick={() => router.back()}
+              className="pl-back"
+              aria-label="Back"
               style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 4, display: 'flex', marginTop: 4 }}
             >
               <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
             </button>
-            <div style={{ width: 140, height: 140, borderRadius: 8, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0, position: 'relative' }}>
-              {first?.image && <FadeImage src={first.image} alt="Playlist" fill sizes="140px" style={{ objectFit: 'cover' }} unoptimized />}
+            <div className="pl-cover" style={{ width: 140, height: 140, borderRadius: 8, overflow: 'hidden', background: 'var(--panel-bg)', flexShrink: 0, position: 'relative' }}>
+              {first?.image && <FadeImage src={first.image} alt="Playlist" fill sizes="220px" style={{ objectFit: 'cover' }} unoptimized />}
             </div>
             <div style={{ flex: 1, minWidth: 260 }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Playlist</div>
@@ -194,10 +196,7 @@ function PlaylistContent() {
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 <button
                   onClick={() => playSong(publicSongs[0], publicSongs, 0)}
-                  style={{
-                    background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 22px',
-                    fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-                  }}
+                  className="act-btn act-primary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -207,11 +206,7 @@ function PlaylistContent() {
                     const shuffled = fisherYates(publicSongs)
                     playSong(shuffled[0], shuffled, 0)
                   }}
-                  style={{
-                    background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)',
-                    borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: 6,
-                  }}
+                  className="act-btn act-secondary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
@@ -239,7 +234,7 @@ function PlaylistContent() {
                   className="hover-bg"
                 >
                   <div style={{ width: 24, textAlign: 'center', fontSize: '0.75rem', color: isCurrent ? 'var(--accent)' : 'var(--text-tertiary)' }}>{i + 1}</div>
-                  <div style={{ width: 38, height: 38, borderRadius: 3, overflow: 'hidden', position: 'relative', flexShrink: 0, background: 'var(--panel-bg)' }}>
+                  <div className="cv-art" style={{ width: 38, height: 38, borderRadius: 3, overflow: 'hidden', position: 'relative', flexShrink: 0, background: 'var(--panel-bg)' }}>
                     {song.image && <FadeImage src={song.image} alt={song.title} fill sizes="38px" style={{ objectFit: 'cover' }} unoptimized />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -259,7 +254,7 @@ function PlaylistContent() {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-tertiary)' }}>
         <div style={{ fontSize: '1rem' }}>Playlist not found</div>
-        <button onClick={() => router.back()} style={{ marginTop: 16, padding: '8px 16px', background: 'var(--accent)', border: 'none', borderRadius: 20, color: '#fff', cursor: 'pointer' }}>
+        <button onClick={() => router.back()} className="act-btn act-primary">
           Go back
         </button>
       </div>
@@ -325,7 +320,7 @@ function PlaylistContent() {
               <>
                 <button
                   onClick={() => playSong(playlist.songs[0], playlist.songs, 0)}
-                  style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  className="act-btn act-primary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z" /></svg>
                   Play all
@@ -335,7 +330,7 @@ function PlaylistContent() {
                     const shuffled = fisherYates(playlist.songs)
                     playSong(shuffled[0], shuffled, 0)
                   }}
-                  style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 20, padding: '8px 20px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  className="act-btn act-secondary"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                   Shuffle
@@ -345,7 +340,7 @@ function PlaylistContent() {
             )}
             <button
               onClick={() => { deletePlaylist(playlistId); router.back() }}
-              style={{ background: 'transparent', color: 'var(--accent)', border: '1px solid rgba(255,0,0,.5)', borderRadius: 20, padding: '7px 14px', fontSize: '0.8125rem', cursor: 'pointer' }}
+              className="act-btn act-danger"
             >
               Delete
             </button>

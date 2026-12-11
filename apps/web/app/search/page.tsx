@@ -138,16 +138,7 @@ function SearchResults() {
           <button
             onClick={() => refetch()}
             disabled={isRefetching}
-            style={{
-              background: 'var(--panel-bg)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border)',
-              borderRadius: 20,
-              padding: '8px 22px',
-              fontSize: '0.8125rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="act-btn act-secondary"
           >
             {isRefetching ? 'Retrying…' : 'Retry'}
           </button>
@@ -204,19 +195,7 @@ function SearchResults() {
               <button
                 onClick={handleLoadMore}
                 disabled={isFetchingNextPage}
-                style={{
-                  background: 'var(--panel-bg)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 24,
-                  padding: '10px 32px',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  cursor: isFetchingNextPage ? 'wait' : 'pointer',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                  transition: 'background .15s ease',
-                }}
-                className="hover-bg-elevated"
+                className="hover-bg-elevated act-btn act-secondary"
               >
                 {isFetchingNextPage ? 'Loading more…' : 'Load more'}
               </button>

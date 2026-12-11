@@ -81,6 +81,7 @@ export function LyricsPanel() {
     return (
       <div
         ref={containerRef}
+        className="lyr-scroll"
         style={{
           overflowY: 'auto',
           height: '100%',
@@ -90,7 +91,7 @@ export function LyricsPanel() {
           WebkitMaskImage: 'linear-gradient(transparent 0%, black 8%, black 92%, transparent 100%)',
         }}
       >
-        <p style={{
+        <p className="lyr-plain" style={{
           color: 'var(--text-secondary)',
           fontSize: lyricsFontSize,
           lineHeight: 2,
@@ -116,7 +117,7 @@ export function LyricsPanel() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div className="lyr-root" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
       {/* Sync offset toolbar */}
       <div style={{
         display: 'flex',
@@ -157,6 +158,7 @@ export function LyricsPanel() {
 
       <div
         ref={containerRef}
+        className="lyr-scroll"
         style={{
           flex: 1,
           overflowY: 'auto',
@@ -179,6 +181,7 @@ export function LyricsPanel() {
           return (
             <div
               key={i}
+              className={isActive ? 'lyr-line is-active' : 'lyr-line'}
               ref={isActive ? activeRef : undefined}
               onClick={() => {
                 const { seek } = usePlayerStore.getState()
