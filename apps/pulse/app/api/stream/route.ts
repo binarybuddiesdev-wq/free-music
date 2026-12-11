@@ -31,8 +31,8 @@ export async function GET(req: NextRequest) {
       forgetStream(id)
       stream = await resolveStream(id, { ...options, fresh: true })
       upstream = await open(stream.url)
-      if (!upstream.ok && upstream.status !== 206 && upstream.status !== 416) {
-        // Fresh URLs failing too points at the session itself: start a new one, once
+      if (upstream.status === 403 || upstream.status === 410) {
+        // Fresh URLs refused too points at the session itself (rate-limited by cooldown inside): start a new one, once
         resetStreamClient()
         forgetStream(id)
         stream = await resolveStream(id, { ...options, fresh: true })

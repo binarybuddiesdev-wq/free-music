@@ -33,6 +33,7 @@ let streamClientPromise: Promise<Innertube> | null = null
 let streamClientAt = 0
 /** YouTube rotates its player script; a session that lives for hours starts producing URLs that fail. */
 const STREAM_CLIENT_MAX_AGE_MS = 3 * 3_600_000
+const STREAM_RESET_COOLDOWN_MS = 5 * 60_000
 /** Stream lookups need a session YouTube issued itself: visionOS requests from a locally generated one get no audio. */
 function getStreamClient(): Promise<Innertube> {
   if (streamClientPromise && Date.now() - streamClientAt > STREAM_CLIENT_MAX_AGE_MS) streamClientPromise = null
@@ -287,6 +288,8 @@ export async function resolveStream(videoId: string, { fresh = false, quality = 
 
 /** Throws away the stream session so the next lookup starts a new one (used when fresh URLs keep failing). */
 export function resetStreamClient(): void {
+  // One reset per cooldown: a client asking for broken videos must not be able to churn the shared session
+  if (Date.now() - streamClientAt < STREAM_RESET_COOLDOWN_MS) return
   streamClientPromise = null
 }
 
