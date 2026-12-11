@@ -86,7 +86,7 @@ export default function AlbumDetailPage() {
       ) : (
         <>
           {/* Header */}
-          <div style={{ display: 'flex', gap: 28, alignItems: 'flex-end', marginBottom: 36, flexWrap: 'wrap' }}>
+          <div className="detail-head" style={{ display: 'flex', gap: 28, alignItems: 'flex-end', marginBottom: 36, flexWrap: 'wrap' }}>
             <div
               style={{
                 position: 'relative',
@@ -105,16 +105,16 @@ export default function AlbumDetailPage() {
             </div>
 
             <div style={{ flex: 1, minWidth: 260 }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+              <div className="detail-eyebrow" style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
                 Album
               </div>
-              <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
+              <h1 className="detail-title" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
                 {albumTitle}
               </h1>
-              <div style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: 16 }}>
-                <span>{albumArtist}</span>
-                {albumYear && <span> • {albumYear}</span>}
-                <span> • {songs.length} song{songs.length !== 1 ? 's' : ''}</span>
+              <div className="detail-sub" style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: 16 }}>
+                <span className="detail-artist">{albumArtist}</span>
+                {albumYear && <span><span className="detail-dot"> • </span>{albumYear}</span>}
+                <span><span className="detail-dot"> • </span>{songs.length} song{songs.length !== 1 ? 's' : ''}</span>
               </div>
 
               {/* Action Buttons */}

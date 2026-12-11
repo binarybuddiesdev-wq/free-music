@@ -274,7 +274,7 @@ function LibraryContent() {
         <>
           {liked.length === 0 ? (
             <div style={{ textAlign: 'center', marginTop: 64, color: 'var(--text-tertiary)' }}>
-              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
+              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ display: 'block', margin: '0 auto 16px' }}>
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
               </svg>
               <div style={{ fontSize: '0.9375rem' }}>Songs you like will appear here</div>
@@ -319,7 +319,7 @@ function LibraryContent() {
         <>
           {displayHistory.length === 0 ? (
             <div style={{ textAlign: 'center', marginTop: 64, color: 'var(--text-tertiary)' }}>
-              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
+              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ display: 'block', margin: '0 auto 16px' }}>
                 <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
               </svg>
               <div style={{ fontSize: '0.9375rem' }}>Your listening history will appear here</div>
@@ -365,7 +365,7 @@ function LibraryContent() {
 
           {Object.keys(playlists).length === 0 ? (
             <div style={{ textAlign: 'center', marginTop: 48, color: 'var(--text-tertiary)' }}>
-              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
+              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ display: 'block', margin: '0 auto 16px' }}>
                 <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
               </svg>
               <div style={{ fontSize: '0.9375rem' }}>No playlists yet</div>
@@ -408,7 +408,7 @@ function LibraryContent() {
         <>
           {downloads.length === 0 ? (
             <div style={{ textAlign: 'center', marginTop: 64, color: 'var(--text-tertiary)' }}>
-              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ marginBottom: 16 }}>
+              <svg viewBox="0 0 24 24" fill="var(--text-tertiary)" width="56" height="56" style={{ display: 'block', margin: '0 auto 16px' }}>
                 <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
               </svg>
               <div style={{ fontSize: '0.9375rem' }}>No offline songs yet</div>

@@ -1,6 +1,7 @@
 'use client'
 import { useQuery } from '@tanstack/react-query'
 import { useSettingsStore } from '@/stores/settings.store'
+import { AriaBrowseTiles } from '@/components/aria/AriaBrowseTiles'
 import { SongCard } from '@/components/home/SongCard'
 import { CarouselRow } from '@/components/home/CarouselRow'
 import { SkeletonCard } from '@/components/home/SkeletonCard'
@@ -51,6 +52,8 @@ export default function ExplorePage() {
   return (
     <div>
       <h1 className="page-title" style={{ fontSize: '1.375rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 24 }}>{uiMode === 'aria' ? 'Browse' : 'Explore'}</h1>
+      {uiMode === 'aria' && <AriaBrowseTiles />}
+      {uiMode === 'aria' && <h2 className="explore-heading" style={{ margin: '8px 0 14px' }}>Featured for you</h2>}
       {MOODS.map((mood) => (
         <MoodSection key={mood.label} mood={mood} language={language} />
       ))}

@@ -117,4 +117,13 @@ test.describe('Aria interface', () => {
     expect(Math.abs(m.x - at.x)).toBeLessThan(24)
     expect(Math.abs(m.y - at.y)).toBeLessThan(24)
   })
+
+  test('Browse shows category tiles that open a search', async ({ page }) => {
+    await page.goto('/explore')
+    await expect(page.getByRole('heading', { name: 'Browse', level: 1 })).toBeVisible()
+    const tile = page.getByRole('navigation', { name: 'Browse categories' }).getByRole('link', { name: 'Romantic' })
+    await expect(tile).toBeVisible()
+    await tile.click()
+    await expect(page).toHaveURL(/search\?q=romantic/)
+  })
 })

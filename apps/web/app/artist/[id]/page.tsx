@@ -102,7 +102,10 @@ export default function ArtistDetailPage() {
       ) : (
         <>
           {/* Header */}
-          <div style={{ display: 'flex', gap: 32, alignItems: 'center', marginBottom: 40, flexWrap: 'wrap' }}>
+          <div
+            className="detail-head artist-hero"
+            style={{ display: 'flex', gap: 32, alignItems: 'center', marginBottom: 40, flexWrap: 'wrap', ['--hero-img' as string]: artist.image ? `url(${artist.image})` : 'none' }}
+          >
             <div
               style={{
                 position: 'relative',
@@ -125,10 +128,10 @@ export default function ArtistDetailPage() {
             </div>
 
             <div style={{ flex: 1, minWidth: 260 }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+              <div className="detail-eyebrow" style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
                 {artist.role || 'Artist'}
               </div>
-              <h1 style={{ fontSize: '2.25rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
+              <h1 className="detail-title" style={{ fontSize: '2.25rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: 8 }}>
                 {artist.name}
               </h1>
               {artist.subscriberCount && (
