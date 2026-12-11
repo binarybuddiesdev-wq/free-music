@@ -11,6 +11,7 @@ import { Toaster } from '@/components/Toaster'
 
 export const metadata: Metadata = {
   title: 'Pulse',
+  icons: { icon: '/icon.svg', apple: '/icon-192.png' },
   description: 'A music player built on YouTube Music. Personal project; not affiliated with YouTube or Google.',
 }
 export const viewport: Viewport = { themeColor: '#0a0a12', colorScheme: 'dark' }

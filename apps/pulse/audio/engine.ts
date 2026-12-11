@@ -3,6 +3,7 @@ import { EQ_FREQUENCIES } from '@/lib/equalizer'
 import { SLEEP_FADE_SECONDS, sleepRemainingMs } from '@/lib/sleep'
 import { resolveQuality } from '@/lib/settings'
 import type { StreamInfo, Track } from '@/lib/types'
+import { offlineUrl } from '@/lib/offline-urls'
 import { streamUrl } from '@/lib/use-api'
 import { audioClock } from './clock'
 import { currentTrack, peekNext, usePlayer } from '@/stores/player'
@@ -39,6 +40,8 @@ function fetchInfo(id: string, quality: 'high' | 'low'): Promise<StreamInfo | nu
       .then((res) => (res.ok ? (res.json() as Promise<StreamInfo>) : null))
       .catch(() => null)
     infoCache.set(key, hit)
+    // a failure (offline, upstream hiccup) must not stick: let the next load ask again
+    void hit.then((info) => { if (!info) infoCache.delete(key) })
   }
   return hit
 }
@@ -248,7 +251,8 @@ export class PlaybackEngine {
   private load(deck: Deck, id: string, quality: 'high' | 'low'): void {
     deck.trackId = id
     deck.quality = quality
-    deck.el.src = streamUrl(id, quality)
+    // A downloaded copy plays from the device; its blob URL belongs to the downloads store, not to this deck
+    deck.el.src = offlineUrl(id) ?? streamUrl(id, quality)
     deck.el.load()
   }
 
@@ -352,6 +356,7 @@ export class PlaybackEngine {
       // One quiet retry: the server re-resolves a stale stream URL
       deck.retries += 1
       const at = deck.el.currentTime
+      // If a local copy failed to play, fall back to the network instead of retrying the same blob
       deck.el.src = `${streamUrl(id, deck.quality)}&retry=${deck.retries}`
       deck.el.currentTime = at
       this.playDeck(deck)

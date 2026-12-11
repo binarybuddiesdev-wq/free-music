@@ -1,11 +1,12 @@
 'use client'
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Copy, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ListEnd, ListPlus, ListStart, Download, DownloadCloud, MoreHorizontal, Radio, Trash2 } from 'lucide-react'
 import { Popover } from '@/components/ui/Popover'
 import { PlaylistPicker } from './PlaylistPicker'
 import type { Track } from '@/lib/types'
 import { usePlayer } from '@/stores/player'
 import { useLibrary } from '@/stores/library'
+import { useDownloads } from '@/stores/downloads'
 import { showToast } from '@/stores/toast'
 
 export interface MenuContext {
@@ -30,6 +31,7 @@ async function startRadio(track: Track): Promise<void> {
 export function SongMenu({ track, context = {} }: { track: Track; context?: MenuContext }) {
   const [view, setView] = useState<'main' | 'playlists'>('main')
   const { playlistId, index = 0, count = 0 } = context
+  const saved = useDownloads((d) => Boolean(d.songs[track.id]))
   const link = `https://music.youtube.com/watch?v=${track.id}`
   return (
     <div className="song-menu" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -47,6 +49,9 @@ export function SongMenu({ track, context = {} }: { track: Track; context?: Menu
             <button className="menu-item" role="menuitem" onClick={() => { usePlayer.getState().enqueue(track); showToast('Added to queue'); close() }}><ListEnd size={17} aria-hidden="true" />Add to queue</button>
             <button className="menu-item" role="menuitem" onClick={() => setView('playlists')}><ListPlus size={17} aria-hidden="true" />Add to playlist…</button>
             <button className="menu-item" role="menuitem" onClick={() => { void startRadio(track); close() }}><Radio size={17} aria-hidden="true" />Start radio</button>
+            {saved
+              ? <button className="menu-item" role="menuitem" onClick={() => { void useDownloads.getState().remove(track.id); showToast('Download removed'); close() }}><DownloadCloud size={17} aria-hidden="true" />Remove download</button>
+              : <button className="menu-item" role="menuitem" onClick={() => { useDownloads.getState().download(track); showToast('Downloading…'); close() }}><Download size={17} aria-hidden="true" />Download</button>}
             <button className="menu-item" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(link).then(() => showToast('Link copied'), () => showToast('Could not copy the link')); close() }}><Copy size={17} aria-hidden="true" />Copy link</button>
             {playlistId && (
               <>

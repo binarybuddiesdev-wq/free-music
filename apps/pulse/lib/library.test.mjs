@@ -97,3 +97,15 @@ test('lyrics offset helpers', () => {
   assert.equal(lineDistance(9, 2), 4)
   assert.equal(lineDistance(3, -1), 0)
 })
+
+import { chunkRanges, formatBytes, totalFromContentRange } from './download-math.ts'
+test('download helpers', () => {
+  assert.equal(totalFromContentRange('bytes 0-1048575/3456789'), 3456789)
+  assert.equal(totalFromContentRange('bytes */*'), null)
+  assert.equal(totalFromContentRange(null), null)
+  assert.deepEqual(chunkRanges(2500, 1000), [[0, 999], [1000, 1999], [2000, 2499]])
+  assert.deepEqual(chunkRanges(1000, 1000), [[0, 999]])
+  assert.deepEqual(chunkRanges(0, 1000), [])
+  assert.equal(formatBytes(3.4 * 1024 ** 2), '3.4 MB')
+  assert.equal(formatBytes(2048), '2 KB')
+})

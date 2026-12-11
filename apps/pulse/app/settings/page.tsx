@@ -43,6 +43,12 @@ export default function SettingsPage() {
         <EqualizerPanel />
       </section>
 
+      <section className="panel" aria-labelledby="h-dl">
+        <h2 id="h-dl">Downloads</h2>
+        <Switch label="Download liked songs" description="Save every song you like so it plays without a connection" checked={s.autoDownloadLiked} onChange={(v) => s.set('autoDownloadLiked', v)} />
+        <Switch label="Wi-Fi only" description="Do not download on mobile data or with data saver on" checked={s.wifiOnlyDownloads} onChange={(v) => s.set('wifiOnlyDownloads', v)} />
+      </section>
+
       <section className="panel" aria-labelledby="h-look">
         <h2 id="h-look">Appearance</h2>
         <Switch label="Colours from artwork" description="Tint the player with colours taken from the current cover" checked={s.artworkTheme} onChange={(v) => s.set('artworkTheme', v)} />

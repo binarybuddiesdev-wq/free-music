@@ -30,7 +30,7 @@ export const useSettings = create<SettingsState>()(
       skipHydration: true,
       partialize: (s): Settings => ({
         crossfadeSeconds: s.crossfadeSeconds, speed: s.speed, eqEnabled: s.eqEnabled, eqGains: s.eqGains,
-        quality: s.quality, normalizeVolume: s.normalizeVolume, videoHeight: s.videoHeight, artworkTheme: s.artworkTheme, reduceMotion: s.reduceMotion, statsForNerds: s.statsForNerds,
+        quality: s.quality, normalizeVolume: s.normalizeVolume, videoHeight: s.videoHeight, artworkTheme: s.artworkTheme, reduceMotion: s.reduceMotion, autoDownloadLiked: s.autoDownloadLiked, wifiOnlyDownloads: s.wifiOnlyDownloads, statsForNerds: s.statsForNerds,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
     },

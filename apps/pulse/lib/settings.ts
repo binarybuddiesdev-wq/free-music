@@ -14,6 +14,10 @@ export interface Settings {
   videoHeight: number
   /** Tint the app with colours taken from the current artwork. */
   artworkTheme: boolean
+  /** Save every song you like for offline listening. */
+  autoDownloadLiked: boolean
+  /** Never download over a cellular connection or with data saver on. */
+  wifiOnlyDownloads: boolean
   /** Turn off decorative motion (drifting backdrop, fades, scaling) on top of the system setting. */
   reduceMotion: boolean
   /** Show codec, bitrate and sample rate on the Now Playing screen. */
@@ -33,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   normalizeVolume: true,
   videoHeight: 0,
   artworkTheme: true,
+  autoDownloadLiked: false,
+  wifiOnlyDownloads: true,
   reduceMotion: false,
   statsForNerds: false,
 }
@@ -58,6 +64,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     normalizeVolume: bool(r.normalizeVolume, d.normalizeVolume),
     videoHeight: (VIDEO_HEIGHTS as readonly number[]).includes(r.videoHeight as number) ? (r.videoHeight as number) : 0,
     artworkTheme: bool(r.artworkTheme, d.artworkTheme),
+    autoDownloadLiked: bool(r.autoDownloadLiked, d.autoDownloadLiked),
+    wifiOnlyDownloads: bool(r.wifiOnlyDownloads, d.wifiOnlyDownloads),
     reduceMotion: bool(r.reduceMotion, d.reduceMotion),
     statsForNerds: bool(r.statsForNerds, d.statsForNerds),
   }
@@ -73,4 +81,10 @@ export function resolveQuality(quality: AudioQuality, connection: { saveData?: b
 /** The video height to request: the chosen one, or 360p on slow connections and 720p otherwise. */
 export function resolveVideoHeight(height: number, connection: { saveData?: boolean; effectiveType?: string } | undefined): number {
   return height > 0 ? height : resolveQuality('auto', connection) === 'low' ? 360 : 720
+}
+
+/** Whether a download may start on this connection. */
+export function downloadAllowed(wifiOnly: boolean, connection: { saveData?: boolean; type?: string } | undefined): boolean {
+  if (!wifiOnly) return true
+  return !(connection?.saveData || connection?.type === 'cellular')
 }

@@ -6,27 +6,34 @@ import { Play, Plus, Shuffle, Trash2 } from 'lucide-react'
 import { BackupTools } from '@/components/BackupTools'
 import { Mosaic } from '@/components/Mosaic'
 import { TrackRow } from '@/components/TrackRow'
+import { useDownloads } from '@/stores/downloads'
+import { formatBytes } from '@/lib/download-math'
 import { useLibrary } from '@/stores/library'
 import { usePlayer } from '@/stores/player'
 import { formatTotal, songCount, sortTracks, totalSeconds, type SortMode } from '@/lib/playlists'
 
-type Tab = 'liked' | 'playlists' | 'history'
+type Tab = 'liked' | 'playlists' | 'downloads' | 'history'
 
 export default function LibraryPage() {
   const liked = useLibrary((s) => s.liked)
   const recent = useLibrary((s) => s.recent)
   const playlists = useLibrary((s) => s.playlists)
   const router = useRouter()
+  const downloads = useDownloads((d) => d.songs)
+  const downloadProgress = useDownloads((d) => d.progress)
+  const downloadedList = Object.values(downloads).sort((a, b) => b.savedAt - a.savedAt).map((d) => d.track)
+  const used = Object.values(downloads).reduce((n, d) => n + d.bytes, 0)
   const [tab, setTab] = useState<Tab>('liked')
   const likedList = Object.values(liked).reverse()
   const [sort, setSort] = useState<SortMode>('added')
-  const list = tab === 'liked' ? sortTracks(likedList, sort) : recent
+  const list = tab === 'liked' ? sortTracks(likedList, sort) : tab === 'downloads' ? downloadedList : recent
   return (
     <div className="page">
       <h1 className="hero">Library</h1>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'liked'} onClick={() => setTab('liked')}>Liked · {likedList.length}</button>
         <button role="tab" aria-selected={tab === 'playlists'} onClick={() => setTab('playlists')}>Playlists · {playlists.length}</button>
+        <button role="tab" aria-selected={tab === 'downloads'} onClick={() => setTab('downloads')}>Downloads · {downloadedList.length}</button>
         <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>History · {recent.length}</button>
       </div>
       {tab === 'playlists' ? (
@@ -46,7 +53,7 @@ export default function LibraryPage() {
           )}
         </>
       ) : list.length === 0 ? (
-        <div className="notice">{tab === 'liked' ? 'Tap the heart on any song and it will show up here.' : 'Songs you play will show up here.'}</div>
+        <div className="notice">{tab === 'liked' ? 'Tap the heart on any song and it will show up here.' : tab === 'downloads' ? (Object.keys(downloadProgress).length ? `Downloading ${Object.keys(downloadProgress).length} song(s)…` : 'Songs you download from the “…” menu play without a connection.') : 'Songs you play will show up here.'}</div>
       ) : (
         <div className="list">
           <div className="list-actions">
@@ -57,6 +64,7 @@ export default function LibraryPage() {
                 <option value="added">Recently liked</option><option value="title">Title</option><option value="artist">Artist</option><option value="duration">Length</option>
               </select>
             )}
+            {tab === 'downloads' && <><span className="storage-note">{formatBytes(used)} used</span><button className="btn" onClick={() => { if (window.confirm('Remove all downloads?')) void useDownloads.getState().removeAll() }}><Trash2 size={17} />Remove all</button></>}
             {tab === 'history' && <button className="btn" onClick={() => { if (window.confirm('Clear your listening history?')) useLibrary.getState().clearRecent() }}><Trash2 size={17} />Clear</button>}
           </div>
           {list.map((t, i) => <TrackRow key={t.id} track={t} queue={list} position={i + 1} />)}
