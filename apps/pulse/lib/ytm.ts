@@ -1,7 +1,8 @@
 import 'server-only'
 import { Innertube } from 'youtubei.js'
-import type { Lyrics, Shelf, Track } from './types'
+import type { AudioQuality, Lyrics, Shelf, StreamInfo, Track } from './types'
 import type { Card } from './ytm-types'
+import { expectedScript, pickLyricsMatch, type Candidate, type Script, type WantedTrack } from './lyrics-match'
 import { cleanTitle, isMediaHost, parseLrc, secondsUntilExpiry, sharpCover } from './media'
 
 /**
@@ -194,7 +195,8 @@ export async function upNext(videoId: string): Promise<Track[]> {
 
 // ── Streams ────────────────────────────────────────────────────────────────
 
-interface ResolvedStream { url: string; mime: string; expiresAt: number }
+export type StreamQuality = Exclude<AudioQuality, 'auto'>
+interface ResolvedStream { url: string; mime: string; expiresAt: number; info: StreamInfo }
 const streamCache = new Map<string, ResolvedStream>()
 const inflight = new Map<string, Promise<ResolvedStream>>()
 const MAX_CACHED = 200
@@ -204,53 +206,107 @@ const MAX_CACHED = 200
  * offset. Measured: the iOS and Android VR clients are cut off after about 1 MiB, and the web clients return no
  * URLs without proof-of-origin tokens. Concurrent requests for one id share a single lookup.
  */
-export async function resolveStream(videoId: string, { fresh = false } = {}): Promise<ResolvedStream> {
-  const hit = streamCache.get(videoId)
+export async function resolveStream(videoId: string, { fresh = false, quality = 'high' }: { fresh?: boolean; quality?: StreamQuality } = {}): Promise<ResolvedStream> {
+  const key = `${videoId}:${quality}`
+  const hit = streamCache.get(key)
   if (!fresh && hit && hit.expiresAt > Date.now()) return hit
-  const pending = inflight.get(videoId)
+  const pending = inflight.get(key)
   if (pending && !fresh) return pending
 
   const job = (async () => {
     const yt = await getStreamClient()
     const info = await yt.getBasicInfo(videoId, { client: 'VISIONOS' })
-    const format = info.chooseFormat({ type: 'audio', quality: 'best' })
+    const format = info.chooseFormat({ type: 'audio', quality: quality === 'low' ? 'bestefficiency' : 'best' })
     const url = await format.decipher(yt.session.player)
     if (!url || !isMediaHost(url)) throw new Error('No playable audio stream for this video')
-    const resolved = { url, mime: format.mime_type.split(';')[0] || 'audio/mp4', expiresAt: Date.now() + secondsUntilExpiry(url) * 1000 }
+    const mime = format.mime_type.split(';')[0] || 'audio/mp4'
+    const resolved: ResolvedStream = {
+      url,
+      mime,
+      expiresAt: Date.now() + secondsUntilExpiry(url) * 1000,
+      info: {
+        mime,
+        codec: /codecs="([^"]+)"/.exec(format.mime_type)?.[1] ?? mime,
+        bitrate: Math.round((format.average_bitrate ?? format.bitrate) / 1000),
+        sampleRate: format.audio_sample_rate ?? null,
+        channels: format.audio_channels ?? null,
+        loudnessDb: typeof format.loudness_db === 'number' ? format.loudness_db : null,
+        quality,
+      },
+    }
     if (streamCache.size >= MAX_CACHED) streamCache.delete(streamCache.keys().next().value as string)
-    streamCache.set(videoId, resolved)
+    streamCache.set(key, resolved)
     return resolved
-  })().finally(() => inflight.delete(videoId))
-  inflight.set(videoId, job)
+  })().finally(() => inflight.delete(key))
+  inflight.set(key, job)
   return job
 }
 
 export function forgetStream(videoId: string): void {
-  streamCache.delete(videoId)
+  for (const key of [...streamCache.keys()]) if (key.startsWith(`${videoId}:`)) streamCache.delete(key)
 }
 
 // ── Lyrics ─────────────────────────────────────────────────────────────────
 
-async function fromLrclib(title: string, artist: string, duration: number): Promise<Lyrics | null> {
-  const params = new URLSearchParams({ track_name: title, artist_name: artist })
-  if (duration > 0) params.set('duration', String(Math.round(duration)))
-  const get = await fetch(`https://lrclib.net/api/get?${params}`, { signal: AbortSignal.timeout(6000) })
-  type LrclibHit = { syncedLyrics?: string | null; plainLyrics?: string | null }
-  let hit: LrclibHit | null = get.ok ? ((await get.json()) as LrclibHit) : null
-  if (!hit) {
-    const search = await fetch(`https://lrclib.net/api/search?${new URLSearchParams({ q: `${title} ${artist}` })}`, { signal: AbortSignal.timeout(6000) })
-    const list: LrclibHit[] = search.ok ? ((await search.json()) as LrclibHit[]) : []
-    hit = list.find((r) => r?.syncedLyrics) ?? list[0] ?? null
+interface LrclibRecord {
+  trackName?: string
+  artistName?: string
+  albumName?: string
+  duration?: number
+  syncedLyrics?: string | null
+  plainLyrics?: string | null
+}
+
+const stripStamps = (lrc: string): string => lrc.replace(/\[[^\]]*\]/g, '')
+
+const toCandidate = (r: LrclibRecord): (Candidate & { record: LrclibRecord }) => ({
+  title: r.trackName ?? '',
+  artist: r.artistName ?? '',
+  album: r.albumName ?? '',
+  duration: r.duration ?? 0,
+  text: stripStamps(r.syncedLyrics || r.plainLyrics || ''),
+  record: r,
+})
+
+async function lrclibJson<T>(path: string, params: Record<string, string>): Promise<T | null> {
+  const res = await fetch(`https://lrclib.net/api/${path}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'Pulse (personal music player)' } })
+  return res.ok ? ((await res.json()) as T) : null
+}
+
+/**
+ * Lyrics from LRCLIB for exactly this recording. Candidates come from an exact lookup and two searches (so a title
+ * with "(From …)" noise still finds its record), then only records that pass `isSameRecording` are considered: same
+ * title and version, overlapping artist, length within 3s, and not written in a different language.
+ */
+async function fromLrclib(wanted: WantedTrack, expected: Script | null): Promise<Lyrics | null> {
+  const primaryArtist = wanted.artist.split(',')[0].trim()
+  const core = cleanTitle(wanted.title)
+  const seconds = wanted.duration > 0 ? String(Math.round(wanted.duration)) : null
+  const settled = await Promise.allSettled([
+    lrclibJson<LrclibRecord>('get', { track_name: wanted.title, artist_name: primaryArtist, ...(wanted.album ? { album_name: wanted.album } : {}), ...(seconds ? { duration: seconds } : {}) }),
+    lrclibJson<LrclibRecord[]>('search', { track_name: core, artist_name: primaryArtist }),
+    lrclibJson<LrclibRecord[]>('search', { q: `${core} ${primaryArtist}` }),
+  ])
+  if (settled.every((r) => r.status === 'rejected')) throw new Error('LRCLIB unreachable') // an outage is not "no lyrics"
+  const records: LrclibRecord[] = []
+  for (const r of settled) {
+    if (r.status !== 'fulfilled' || !r.value) continue
+    records.push(...(Array.isArray(r.value) ? r.value : [r.value]))
   }
-  if (!hit) return null
-  if (hit.syncedLyrics) {
-    const lines = parseLrc(hit.syncedLyrics)
+  const candidates = records.filter((r) => r?.syncedLyrics || r?.plainLyrics).map(toCandidate)
+  // Timed lyrics are only worth preferring when a timed record really is this recording
+  const best = pickLyricsMatch(wanted, candidates.filter((c) => c.record.syncedLyrics), { expected }) ?? pickLyricsMatch(wanted, candidates, { expected })
+  if (!best) return null
+  const { syncedLyrics, plainLyrics } = best.record
+  if (syncedLyrics) {
+    const lines = parseLrc(syncedLyrics)
     if (lines.length) return { synced: true, lines, source: 'LRCLIB' }
   }
-  if (hit.plainLyrics) return { synced: false, lines: hit.plainLyrics.split('\n').map((text) => ({ time: 0, text })), source: 'LRCLIB' }
+  if (plainLyrics) return { synced: false, lines: plainLyrics.split('\n').map((text) => ({ time: 0, text })), source: 'LRCLIB' }
   return null
 }
 
+/** YouTube Music's own lyrics for this exact video: untimed, but certainly the right recording. */
 async function fromYouTubeMusic(videoId: string): Promise<Lyrics | null> {
   const yt = await getClient()
   const res = await yt.music.getLyrics(videoId)
@@ -259,23 +315,26 @@ async function fromYouTubeMusic(videoId: string): Promise<Lyrics | null> {
   return { synced: false, lines: plain.split('\n').map((text) => ({ time: 0, text })), source: 'YouTube Music' }
 }
 
-/** Synced lyrics first (LRCLIB), then YouTube Music's own plain text. A provider failing never hides the next one. */
-export async function lyricsFor(videoId: string, title: string, artist: string, duration: number): Promise<Lyrics | null> {
-  const primary = artist.split(',')[0].trim()
-  const attempts: (() => Promise<Lyrics | null>)[] = [
-    () => fromLrclib(cleanTitle(title), primary, duration),
-    () => fromLrclib(title, artist, duration),
-    () => fromYouTubeMusic(videoId),
-  ]
-  for (const attempt of attempts) {
-    try {
-      const found = await attempt()
-      if (found) return found
-    } catch {
-      // This provider is down or rate-limited; the next one may still answer
-    }
+/**
+ * Timed lyrics when a verified match exists, otherwise YouTube Music's plain lyrics for the video itself. Lyrics from
+ * a different version of the song are never returned. YouTube Music's text for this video also tells which language
+ * the recording is in, which is how a Telugu dub avoids the Tamil original's lyrics.
+ */
+export async function lyricsFor(videoId: string, wanted: WantedTrack): Promise<Lyrics | null> {
+  let own: Lyrics | null = null
+  try {
+    own = await fromYouTubeMusic(videoId)
+  } catch {
+    // Without YouTube Music's text we simply have less to verify against
   }
-  return null
+  const expected = expectedScript(wanted.title, own ? own.lines.map((l) => l.text).join('\n') : null)
+  try {
+    const timed = await fromLrclib(wanted, expected)
+    if (timed) return timed
+  } catch {
+    // LRCLIB is down or rate-limited: fall back to the video's own lyrics below
+  }
+  return own
 }
 
 export type { Shelf }

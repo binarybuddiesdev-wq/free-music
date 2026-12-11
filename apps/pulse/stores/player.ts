@@ -2,6 +2,8 @@
 import { create } from 'zustand'
 import type { Track } from '@/lib/types'
 import { appendUnique, nextIndex, previousAction, type RepeatMode } from '@/lib/queue'
+import type { SleepTimer } from '@/lib/sleep'
+import type { StreamInfo } from '@/lib/types'
 
 interface PlayerState {
   queue: Track[]
@@ -16,6 +18,9 @@ interface PlayerState {
   repeat: RepeatMode
   expanded: boolean
   queueOpen: boolean
+  sleep: SleepTimer | null
+  /** Codec, bitrate and loudness of the audio playing now (reported by the engine). */
+  info: StreamInfo | null
   /** Bumped for every seek request so seeking to the same second twice still fires. */
   seekRequest: { time: number; n: number }
 
@@ -34,11 +39,27 @@ interface PlayerState {
   cycleRepeat: () => void
   setExpanded: (open: boolean) => void
   setQueueOpen: (open: boolean) => void
+  setSleep: (timer: SleepTimer | null) => void
+  setInfo: (info: StreamInfo | null) => void
   // Reported by the audio engine
   setProgress: (progress: number, duration?: number) => void
   setLoading: (loading: boolean) => void
   setPlaying: (playing: boolean) => void
   fail: (message: string) => void
+}
+
+let planned: { key: string; target: number } | null = null
+
+/**
+ * Index that Next would move to (-1 when the queue ends). The answer is remembered until the position changes, so a
+ * shuffled queue goes to the very track the engine already preloaded rather than rolling the dice again.
+ */
+export function peekNext(s: Pick<PlayerState, 'queue' | 'index' | 'repeat' | 'shuffle'>, manual = false): number {
+  const key = `${s.index}|${s.queue.length}|${s.repeat}|${s.shuffle}|${manual}`
+  if (planned?.key === key) return planned.target
+  const target = nextIndex({ length: s.queue.length, index: s.index, repeat: s.repeat, shuffle: s.shuffle }, Math.random, manual)
+  planned = { key, target }
+  return target
 }
 
 const shuffleList = <T,>(items: T[]): T[] => {
@@ -49,6 +70,10 @@ const shuffleList = <T,>(items: T[]): T[] => {
   }
   return out
 }
+
+/** Starting the track that is already loaded produces no track change, so ask the engine to rewind it instead. */
+const restartIfSame = (s: PlayerState, id: string | undefined): Partial<PlayerState> =>
+  id !== undefined && s.queue[s.index]?.id === id ? { seekRequest: { time: 0, n: s.seekRequest.n + 1 } } : {}
 
 export const usePlayer = create<PlayerState>((set, get) => ({
   queue: [],
@@ -62,21 +87,25 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   repeat: 'off',
   expanded: false,
   queueOpen: false,
+  sleep: null,
+  info: null,
   seekRequest: { time: 0, n: 0 },
 
   play: (track, queue) => {
     const list = queue && queue.some((t) => t.id === track.id) ? queue : [track]
-    set({ queue: list, index: list.findIndex((t) => t.id === track.id), wantsPlay: true, error: null, progress: 0, duration: track.duration })
+    set((s) => ({ queue: list, index: list.findIndex((t) => t.id === track.id), wantsPlay: true, error: null, progress: 0, duration: track.duration, ...restartIfSame(s, track.id) }))
   },
   playQueue: (tracks, start = 0, shuffle = false) => {
     if (tracks.length === 0) return
     const list = shuffle ? shuffleList(tracks) : tracks
-    set({ queue: list, index: shuffle ? 0 : Math.min(start, list.length - 1), shuffle, wantsPlay: true, error: null, progress: 0, duration: list[shuffle ? 0 : start]?.duration ?? 0 })
+    const first = list[shuffle ? 0 : Math.min(start, list.length - 1)]
+    set((s) => ({ queue: list, index: shuffle ? 0 : Math.min(start, list.length - 1), shuffle, wantsPlay: true, error: null, progress: 0, duration: first?.duration ?? 0, ...restartIfSame(s, first?.id) }))
   },
   toggle: () => set((s) => (s.index < 0 ? s : { wantsPlay: !s.wantsPlay })),
   next: (manual = false) => {
     const s = get()
-    const target = nextIndex({ length: s.queue.length, index: s.index, repeat: s.repeat, shuffle: s.shuffle }, Math.random, manual)
+    if (!manual && s.sleep?.mode === 'track') { set({ wantsPlay: false, sleep: null }); return } // "stop after this track"
+    const target = peekNext(s, manual)
     if (target < 0) { set({ wantsPlay: false, progress: 0 }); return }
     if (target === s.index) { set({ seekRequest: { time: 0, n: s.seekRequest.n + 1 }, wantsPlay: true }); return } // Repeat One
     set({ index: target, wantsPlay: true, error: null, progress: 0, duration: s.queue[target]?.duration ?? 0 })
@@ -107,6 +136,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   cycleRepeat: () => set((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' })),
   setExpanded: (expanded) => set({ expanded }),
   setQueueOpen: (queueOpen) => set({ queueOpen }),
+  setSleep: (sleep) => set({ sleep }),
+  setInfo: (info) => set({ info }),
 
   setProgress: (progress, duration) => set((s) => ({ progress, duration: duration && duration > 0 ? duration : s.duration })),
   setLoading: (loading) => set({ loading }),

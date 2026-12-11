@@ -91,3 +91,8 @@ export function boundRange(header: string | null, chunk = 1024 * 1024): { start:
   if (!Number.isSafeInteger(start) || requested < start) return null
   return { start, end: Math.min(requested, start + chunk - 1) }
 }
+
+/** The `q` query value of a stream request. Anything unrecognised means the best quality. */
+export function parseQuality(value: string | null): 'high' | 'low' {
+  return value === 'low' ? 'low' : 'high'
+}

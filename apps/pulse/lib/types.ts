@@ -25,3 +25,16 @@ export interface Shelf {
   title: string
   tracks: Track[]
 }
+
+export type AudioQuality = 'auto' | 'high' | 'low'
+
+/** What the server knows about the audio it resolved for a track (shown in "stats for nerds", drives normalization). */
+export interface StreamInfo {
+  mime: string
+  codec: string
+  bitrate: number
+  sampleRate: number | null
+  channels: number | null
+  loudnessDb: number | null
+  quality: Exclude<AudioQuality, 'auto'>
+}

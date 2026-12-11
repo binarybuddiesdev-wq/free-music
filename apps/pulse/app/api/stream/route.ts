@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { boundRange, isVideoId } from '@/lib/media'
+import { boundRange, isVideoId, parseQuality } from '@/lib/media'
 import { limited } from '@/lib/guard'
 import { forgetStream, resolveStream } from '@/lib/ytm'
 
@@ -17,17 +17,18 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id')
   if (!isVideoId(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
+  const quality = parseQuality(req.nextUrl.searchParams.get('q'))
   const range = boundRange(req.headers.get('range'))
   if (!range) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */*' } })
   const open = (url: string) => fetch(url, { headers: { Range: `bytes=${range.start}-${range.end}` }, signal: req.signal })
 
   try {
-    let stream = await resolveStream(id)
+    let stream = await resolveStream(id, { quality })
     let upstream = await open(stream.url)
     if (upstream.status === 403 || upstream.status === 410) {
       // The URL went stale (or was tied to a session that is gone): resolve a fresh one once
       forgetStream(id)
-      stream = await resolveStream(id, { fresh: true })
+      stream = await resolveStream(id, { fresh: true, quality })
       upstream = await open(stream.url)
     }
     if (!upstream.ok && upstream.status !== 206) {

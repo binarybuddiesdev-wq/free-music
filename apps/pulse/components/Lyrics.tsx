@@ -8,7 +8,7 @@ import type { Lyrics as LyricsData } from '@/lib/types'
 /** Synced lyrics follow the song and scroll the current line to the middle; plain lyrics just scroll. */
 export function Lyrics() {
   const track = usePlayer(currentTrack)
-  const url = track ? `/api/lyrics?${new URLSearchParams({ id: track.id, title: track.title, artist: track.artists, duration: String(track.duration) })}` : null
+  const url = track ? `/api/lyrics?${new URLSearchParams({ id: track.id, title: track.title, artist: track.artists, album: track.album, duration: String(track.duration) })}` : null
   const { data, loading, error, reload } = useApi<{ lyrics: LyricsData | null }>(url)
   const lyrics = data?.lyrics ?? null
   const lines = lyrics?.lines ?? []

@@ -34,4 +34,4 @@ export function useApi<T>(url: string | null): ApiState<T> {
   return { data, error, loading, reload }
 }
 
-export const streamUrl = (id: string) => `/api/stream?id=${id}`
+export const streamUrl = (id: string, quality: 'high' | 'low' = 'high') => `/api/stream?id=${id}${quality === 'low' ? '&q=low' : ''}`

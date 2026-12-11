@@ -37,3 +37,4 @@ test-results/
 blob-report/
 playwright/.cache/
 
+apps/pulse/shots/
