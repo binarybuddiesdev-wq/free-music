@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useLibrary } from '@/stores/library'
 import { useLyricsOffset } from '@/stores/lyrics-offset'
 import { useDownloads } from '@/stores/downloads'
+import { useScrobble } from '@/stores/scrobble'
 import { useSettings } from '@/stores/settings'
 
 /** Restores the saved library after hydration (skipHydration keeps server and client markup identical). */
@@ -12,6 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     void useSettings.persist.rehydrate()
     void useLyricsOffset.persist.rehydrate()
     void useDownloads.getState().hydrate()
+    void useScrobble.persist.rehydrate()
   }, [])
   // Keep liked songs offline when asked: on toggle, and for every new like
   useEffect(() => {

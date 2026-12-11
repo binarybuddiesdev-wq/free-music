@@ -141,3 +141,7 @@ kbd { display: inline-block; min-width: 28px; padding: 3px 9px; text-align: cent
 .lyrics-offset { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 2px 6px; border-radius: 999px; background: var(--surface); font-size: .8125rem; }
 @media (prefers-reduced-motion: reduce) { .lyric { transition: none; } .lyric:not(.is-active) { filter: none; } }
 .storage-note { align-self: center; color: var(--text-3); font-size: .875rem; }
+.scrobble-block { display: grid; gap: 8px; }
+.scrobble-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.scrobble-form { display: grid; gap: 8px; }
+.hint { color: var(--text-3); font-size: .8125rem; margin: 0; }

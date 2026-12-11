@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import { Scrobbler } from '@/audio/scrobbler'
 import { PlaybackEngine } from '@/audio/engine'
 import { useMediaSession } from '@/audio/media-session'
 import { useRadio } from '@/audio/radio'
@@ -10,7 +11,8 @@ export function AudioEngine() {
   useEffect(() => {
     const engine = new PlaybackEngine()
     engine.start()
-    return () => engine.dispose()
+    const scrobbler = new Scrobbler()
+    return () => { scrobbler.dispose(); engine.dispose() }
   }, [])
   useMediaSession()
   useRadio()

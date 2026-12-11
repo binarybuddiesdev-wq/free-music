@@ -1,5 +1,6 @@
 'use client'
 import { EqualizerPanel } from '@/components/settings/EqualizerPanel'
+import { ScrobblePanel } from '@/components/settings/ScrobblePanel'
 import { Segmented } from '@/components/ui/Segmented'
 import { Slider } from '@/components/ui/Slider'
 import { Switch } from '@/components/ui/Switch'
@@ -42,6 +43,8 @@ export default function SettingsPage() {
         <h2 id="h-eq">Equalizer</h2>
         <EqualizerPanel />
       </section>
+
+      <ScrobblePanel />
 
       <section className="panel" aria-labelledby="h-dl">
         <h2 id="h-dl">Downloads</h2>
